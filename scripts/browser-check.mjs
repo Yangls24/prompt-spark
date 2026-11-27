@@ -58,6 +58,8 @@ try {
   const preview = panel.locator('.preview'), apply = panel.locator('.apply'), status = panel.locator('.status');
   const waitReady = async () => { await page.waitForFunction(() => { const root = document.querySelector('#prompt-spark-desktop-panel')?.shadowRoot; return root && !root.querySelector('.apply').disabled; }); };
   const open = async () => { await button.click(); await waitReady(); };
+  const showContext = async () => { if (!(await panel.locator('.context-view').evaluate(el => el.open))) await panel.locator('.context-view > summary').click(); };
+  const expandCard = async card => { if (!(await card.evaluate(el => el.open))) await card.locator(':scope > summary').click(); };
   async function check(name, fn) { await fn(); results.push(name); console.log(`PASS ${name}`); }
   await check('injection adds exactly one toolbar button and keeps sibling attachment', async () => {
     await button.waitFor(); assert.equal(await page.locator('#prompt-spark-desktop-button').count(), 1); assert.equal(await page.locator('[data-attachment]').count(), 1);
@@ -174,14 +176,54 @@ try {
   });
   await check('unsupported files are explicit gaps instead of invented contents', async () => {
     await open();await panel.locator('.attachment-files').setInputFiles({name:'records.pdf',mimeType:'application/pdf',buffer:Buffer.from('not-a-real-pdf')});
-    await panel.locator('.regenerate').click();await waitReady();assert.match(await panel.locator('.attachment-summary').innerText(),/此格式尚不能读取/);
+    await panel.locator('.regenerate').click();await waitReady();assert.match(await panel.locator('.context-list').textContent(),/此格式尚不能读取/);
     assert.match(JSON.stringify(requests.at(-1).messages[1]),/records.pdf/);assert.ok(!JSON.stringify(requests.at(-1)).includes('not-a-real-pdf'));
     await panel.locator('.close').click();await panel.locator('.attachment-files').setInputFiles([]);
   });
   await check('remote image locations are not fetched and are reported as unreadable', async () => {
     await page.locator('[data-attachment] img').evaluate(img=>{img.src='https://example.invalid/private.png';});
-    await open();assert.ok(!requests.at(-1).messages[1].content.some(part=>part.type==='image_url'));assert.match(await panel.locator('.attachment-summary').innerText(),/不可安全读取/);
+    await open();assert.ok(!requests.at(-1).messages[1].content.some(part=>part.type==='image_url'));assert.match(await panel.locator('.context-list').textContent(),/不可安全读取/);
     await panel.locator('.close').click();await page.locator('[data-attachment]').evaluate(el=>{el.textContent='附件保留测试.txt';});
+  });
+  await check('native annotation data exposes selected text and comment separately, never as a missing file', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{node.textContent='1 条注释';node.__reactFiber$sparkFixture={memoizedProps:{attachmentKind:'annotation',count:1},return:{memoizedProps:{annotations:[{id:'note-1',text:'替换按钮',annotation:'这里应保留我的原意，不要增加信息。'}]},return:null}};});
+    await open();await showContext();const card=panel.locator('.context-card[data-kind=annotation]');assert.equal(await card.count(),1);await expandCard(card);
+    assert.equal(await card.getByText('选中文字',{exact:true}).isVisible(),true);assert.equal(await card.getByText('这里应保留我的原意，不要增加信息。',{exact:true}).isVisible(),true);
+    assert.ok(!(await card.textContent()).includes('原文件'));assert.match(JSON.stringify(requests.at(-1).messages[1]),/用户注释/);
+    await page.locator('[data-attachment]').evaluate(node=>{node.__reactFiber$sparkFixture.return.memoizedProps.annotations[0].annotation='修改后的注释';});
+    await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);await panel.locator('.close').click();
+  });
+  await check('quote-only annotation is shown as an intentionally empty comment, not an unreadable attachment', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{node.__reactFiber$sparkFixture.return.memoizedProps.annotations[0].annotation='';});
+    await open();await showContext();const card=panel.locator('.context-card[data-kind=annotation]');await expandCard(card);assert.match(await card.textContent(),/未填写注释（仅选中了文字）/);assert.ok(!(await card.textContent()).includes('缺口'));await panel.locator('.close').click();
+  });
+  await check('annotation reader stops at composer boundary and does not execute native callbacks', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{window.nativeTooltipExecuted=false;node.__reactFiber$sparkFixture={memoizedProps:{attachmentKind:'annotation',count:1,tooltipContent:()=>{window.nativeTooltipExecuted=true;}},return:{stateNode:document.querySelector('.chat'),memoizedProps:{annotations:[{id:'unrelated',text:'private-history-text',annotation:'unrelated-private-comment'}]},return:null}};});
+    await open();await showContext();assert.ok(!JSON.stringify(requests.at(-1)).includes('private-history'));assert.equal(await page.evaluate(()=>window.nativeTooltipExecuted),false);assert.match(await panel.locator('.context-list').textContent(),/客户端未暴露/);await panel.locator('.close').click();
+  });
+  await check('count-only annotation reports a body gap and accepts an explicit text supplement', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{delete node.__reactFiber$sparkFixture;node.textContent='1 条注释';});
+    await open();await showContext();let card=panel.locator('.context-card[data-kind=annotation]');await expandCard(card);assert.match(await card.textContent(),/客户端未暴露选中文字和注释正文/);assert.equal(await card.getByRole('button',{name:'补充／更换此原文件'}).count(),0);
+    await card.getByRole('textbox',{name:'1 条注释：补充选中文字',exact:true}).fill('附件正文');await card.getByRole('textbox',{name:'1 条注释：补充注释正文',exact:true}).fill('请展示完整内容，不要只有计数。');
+    const before=requests.length;await card.getByRole('button',{name:'保存注释补充'}).click();await page.waitForTimeout(150);assert.equal(requests.length,before);
+    card=panel.locator('.context-card[data-kind=annotation]');await expandCard(card);assert.match(await card.textContent(),/请展示完整内容，不要只有计数/);await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/请展示完整内容，不要只有计数/);assert.ok(!JSON.stringify(requests.at(-1).messages[1]).includes('未暴露'));
+    await panel.locator('.close').click();
+  });
+  await check('missing original can be replaced by a differently named file with a readable body', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{node.textContent='missing-original.md';});await open();await showContext();let card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/未向面板提供可读取的原文件/);
+    const before=requests.length;const[chooser]=await Promise.all([page.waitForEvent('filechooser'),card.getByRole('button',{name:'补充／更换此原文件'}).click()]);await chooser.setFiles({name:'provided-copy.md',mimeType:'text/markdown',buffer:Buffer.from('这是补充原文件的完整正文。\n第二段：按钮禁用条件。')});
+    await page.waitForTimeout(180);assert.equal(requests.length,before);card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/这是补充原文件的完整正文/);assert.match(await card.textContent(),/missing-original.md/);assert.ok(!(await card.textContent()).includes('未向面板提供'));
+    await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/按钮禁用条件/);await panel.locator('.close').click();
+  });
+  await check('viewing an accessible native File with empty draft calls no model and never executes markup', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{node.textContent='safe.md';node.__reactFiber$sparkFixture={memoizedProps:{file:new File(['<img src=x onerror="window.contextExecuted=true">\n正文可见'], 'safe.md',{type:'text/markdown'})},return:null};});
+    await page.evaluate(()=>window.setDraftText(''));const before=requests.length;await button.click();await page.waitForTimeout(180);await showContext();const card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/正文可见/);assert.equal(await card.locator('img').count(),0);assert.equal(requests.length,before);assert.equal(await page.evaluate(()=>window.contextExecuted===true),false);
+    await panel.locator('.refresh-attachments').click();await page.waitForTimeout(150);assert.equal(requests.length,before);await panel.locator('.close').click();await page.evaluate(text=>window.setDraftText(text),original);
+  });
+  await check('manual file and annotation supplements do not leak across chats', async () => {
+    await page.evaluate(()=>history.pushState({},'','/context-other-chat'));await page.waitForTimeout(1100);
+    await page.locator('[data-attachment]').evaluate(node=>{delete node.__reactFiber$sparkFixture;node.textContent='1 条注释';});await open();assert.ok(!JSON.stringify(requests.at(-1)).includes('请展示完整内容，不要只有计数'));assert.ok(!JSON.stringify(requests.at(-1)).includes('这是补充原文件的完整正文'));
+    await panel.locator('.close').click();await page.locator('[data-attachment]').evaluate(node=>node.textContent='附件保留测试.txt');await page.evaluate(()=>history.pushState({},'','/'));await page.waitForTimeout(1100);await panel.locator('.context-view').evaluate(el=>el.open=false);
   });
   await check('quick reply shortcut uses minimal rewrite instructions and supports editable source', async () => {
     await editor.focus();await page.keyboard.press('Control+Shift+Q');await waitReady();assert.equal(await panel.locator('.mode').inputValue(),'reply');

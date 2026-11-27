@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.3.0';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.3.1';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
@@ -17,6 +17,7 @@
 .head{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;font-weight:650;flex:1;margin:0}.close{width:28px;height:28px;border-radius:7px;font-size:22px;background:none;color:var(--muted)}.close:hover{background:var(--hover)}.sub{margin:4px 0 18px 41px;font-size:11px;color:var(--muted)}.row{display:flex;gap:10px;margin-bottom:16px}.field{flex:1;font-size:10px;color:var(--muted)}.field select{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface);font-size:12px}.label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px}.badge{border-radius:12px;background:var(--surface-soft);color:var(--muted);padding:1px 7px;font-size:9px}.original{max-height:74px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);font-size:11px}.preview{width:100%;min-height:172px;max-height:34vh;display:block;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);line-height:1.8;font-size:12px}.status{font-size:10px;line-height:1.7;color:var(--muted);min-height:34px;margin:10px 0}.status.error{color:#c55a47}.actions{display:flex;gap:8px}.btn{border-radius:8px;padding:10px 12px;font-size:11px;background:var(--surface-soft);color:var(--ink);white-space:nowrap}.btn:hover{filter:brightness(.96)}.primary{flex:1;background:var(--primary);color:var(--on-primary)}.footer{display:flex;justify-content:space-between;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 6px 30px #0002;font-size:11px}.link{background:none;color:var(--ink);padding:2px;font-size:11px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .panel{resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(320px,calc(100vh - 32px))}.head{cursor:grab;touch-action:none;user-select:none}.head:active{cursor:grabbing}.reset{font-size:11px;width:auto;padding:3px 6px;background:transparent;color:var(--muted);border-radius:6px}.reset:hover{background:var(--hover)}.reply-source{width:100%;min-height:72px;max-height:18vh;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--ink);font-size:12px;line-height:1.7;resize:vertical}.mode-row{margin-bottom:12px}.mode-help{font-size:11px;color:var(--muted);margin:4px 0 12px}.head:focus-visible{outline:1px solid var(--muted);outline-offset:4px}
+.context-view{margin-top:8px}.context-view>summary{cursor:pointer;color:var(--ink);padding:5px 0}.context-list{display:grid;gap:7px;margin:6px 0}.context-card{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.context-card>summary{cursor:pointer;overflow-wrap:anywhere;color:var(--ink)}.context-body{max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 inherit;margin:7px 0;user-select:text}.context-image{display:block;max-width:100%;max-height:320px;object-fit:contain;margin-top:8px}.context-field{display:block;width:100%;min-height:55px;margin:5px 0 8px;padding:7px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;resize:vertical}.context-action{background:var(--surface-soft);color:var(--ink);border-radius:6px;padding:5px 8px;margin:3px 6px 3px 0;font-size:11px}.context-note{margin:5px 0;overflow-wrap:anywhere}.context-card label{display:block;margin-top:7px;color:var(--ink)}
 `;
   const host = document.createElement('div'); host.id = 'prompt-spark-desktop-panel';
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
@@ -26,7 +27,7 @@
 <label class="field mode-row">优化模式<select class="mode"><option value="enhance">增强提示词</option><option value="reply">快速优化答复</option></select></label><p class="mode-help">整理目标与约束，结合可读取的当前附件。</p>
 <div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div>
 <div class="label"><span>原始输入</span><span class="count"></span></div><p class="original"></p><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴你准备回复 GPT 的答复，仅整理表达，不添加信息。"></textarea><label class="label" for="spark-desktop-preview"><span>优化预览 · 可编辑</span><span class="badge">自己的模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="正在整理你的想法…"></textarea>
-<div class="attachment-info" style="font-size:11px;margin-top:10px;color:var(--muted)"><label><input class="include-attachments" type="checkbox" checked> 结合当前附件（发送至已配置的模型 API）</label><div class="attachment-summary" aria-live="polite"></div><label class="link" style="display:inline-block;cursor:pointer">补充图片／文本附件<input class="attachment-files" type="file" multiple style="display:none" accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.log,.yaml,.yml,.xml,.html,.js,.ts,.py,.css"></label></div>
+<div class="attachment-info" style="font-size:11px;margin-top:10px;color:var(--muted)"><label><input class="include-attachments" type="checkbox" checked> 结合当前附件与注释（发送至已配置的模型 API）</label><div class="attachment-summary" aria-live="polite"></div><details class="context-view"><summary>查看附件正文与注释内容</summary><p class="context-note">展开、刷新和补充不额外调用模型。只读取当前输入区；勾选后，内容会随增强请求发送。</p><div class="context-list"></div><button type="button" class="context-action refresh-attachments">刷新查看</button><button type="button" class="context-action add-attachments">补充原文件／图片／文本</button></details><input class="attachment-files" type="file" multiple hidden><input class="attachment-replacement" type="file" hidden></div>
 <p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" style="font-size:11px;color:var(--muted);margin:0 0 10px" hidden></p><div class="actions"><button class="btn regenerate" type="button">重新增强</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换输入框 ↗</button><button class="btn cancel" type="button" hidden>取消</button></div><div class="footer"><span>只处理当前草稿 · 不会自动发送</span><span>Prompt Spark</span></div></section>
 <div class="toast" role="status" hidden><span></span><button class="link undo" type="button">撤销替换</button><button class="link dismiss" type="button" aria-label="关闭提示">×</button></div>`;
   document.documentElement.append(host);
@@ -40,6 +41,8 @@
   let editor = null, composer = null, snapshot = null, previous = null, pending = null, ready = false, writing = false;
   let destroyed = false, discoveryTimer = null, positionFrame = 0, requestNumber = 0, placementReady = false;
   let manualPosition = false, moving = null;
+  let contextReadNumber = 0, contextItems = [], replacementTarget = null, contextScope = null, scopeEditor = null;
+  const fileReplacements = new Map(), annotationSupplements = new Map();
   const disposers = [];
   function on(node, name, callback, options) { node.addEventListener(name, callback, options); disposers.push(() => node.removeEventListener(name, callback, options)); }
   function route() { return location.pathname + location.search + location.hash; }
@@ -140,14 +143,14 @@
   function composerImages() { return composer ? [...composer.querySelectorAll('img')].filter(img => img.closest(attachmentSelector) || editor?.contains(img)) : []; }
   function currentFiles() { return composer ? [...composer.querySelectorAll('input[type=file]')].flatMap(input => [...(input.files || [])]) : []; }
   function attachmentFingerprint() {
-    return JSON.stringify({ images: composerImages().map(img => img.currentSrc || img.src), nodes: attachmentNodes().map(node => node.textContent), files: currentFiles().map(file => [file.name, file.size, file.lastModified]) });
+    return JSON.stringify({ images: composerImages().map(img => img.currentSrc || img.src), nodes: attachmentNodes().map(node => node.textContent), native: readComposerContext(composer).map(item => [item.sourceId, item.quote, item.comment, item.text, item.reason, item.file && [item.file.name,item.file.size,item.file.lastModified]]), files: [...currentFiles(), ...($('.attachment-files').files || [])].map(file => [file.name, file.size, file.lastModified]), replacements: [...fileReplacements].map(([key,file]) => [key,file.name,file.size,file.lastModified]), supplements: [...annotationSupplements] });
   }
   function fileDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('无法读取文件')); reader.readAsDataURL(file); }); }
   async function collectAttachments() {
     const items = [], seen = new Set();
     let total = 0;
     function add(item) {
-      if (items.length >= 8) throw new Error('附件超过 8 个，请减少后重试。');
+      if (items.length >= 80) throw new Error('查看条目超过 80 个，请减少附件与注释。');
       if (item.dataUrl?.length > 5.6 * 1024 * 1024) throw new Error('单张图片超过 4 MiB，请压缩后重试。');
       total += item.dataUrl ? item.dataUrl.length * .75 : (item.text?.length || 0) * 3;
       if (total > 12 * 1024 * 1024) throw new Error('附件合计超过 12 MiB，请减少后重试。');
@@ -163,25 +166,73 @@
         catch { add({ name, type: 'unavailable', reason: '图片预览无法导出，请在增强面板补充原图。' }); }
       } else add({ name, type: 'unavailable', reason: '图片未加载或预览地址不可安全读取，请补充原图。' });
     }
-    const files = [...currentFiles(), ...($('.attachment-files').files || [])];
-    for (const file of files) {
-      const key = `${file.name}:${file.size}:${file.lastModified}`; if (seen.has(key)) continue; seen.add(key);
+    async function addFile(file, metadata = {}) {
+      const key = `${file.name}:${file.size}:${file.lastModified}`; if (seen.has(key)) return; seen.add(key);
       const name = file.name.slice(0, 200);
-      if (file.size > 4 * 1024 * 1024) { add({ name, type: 'unavailable', reason: '文件超过 4 MiB，未读取。' }); continue; }
+      const push = item => add({ ...item, kind: 'file', ...metadata });
+      if (file.size > 4 * 1024 * 1024) { push({ name, type: 'unavailable', reason: '文件超过 4 MiB，未读取。' }); return; }
       try {
-        if (/^image\/(png|jpeg|webp|gif)$/.test(file.type)) add({ name, type: 'image', dataUrl: await fileDataUrl(file) });
+        if (/^image\/(png|jpeg|webp|gif)$/.test(file.type)) push({ name, type: 'image', dataUrl: await fileDataUrl(file) });
         else if (/\.(txt|md|csv|json|log|yaml|yml|xml|html|js|ts|py|css)$/i.test(name) || file.type.startsWith('text/')) {
           const text = await file.text();
-          if (text.length > 60000 || text.includes('\uFFFD') || text.includes('\0')) add({ name, type: 'unavailable', reason: '文本超过 60,000 字符或编码无法辨认，请提供较短的 UTF-8 文本。' });
-          else add({ name, type: 'text', text });
-        } else add({ name, type: 'unavailable', reason: '此格式尚不能读取（包括 PDF、Word）；请补充文本或截图。' });
-      } catch { add({ name, type: 'unavailable', reason: '文件读取失败，请重新选择。' }); }
+          if (text.length > 60000 || text.includes('\uFFFD') || text.includes('\0')) push({ name, type: 'unavailable', reason: '文本超过 60,000 字符或编码无法辨认，请提供较短的 UTF-8 文本。' });
+          else push({ name, type: 'text', text });
+        } else push({ name, type: 'unavailable', reason: '此格式尚不能读取（包括 PDF、Word）；请补充文本或截图。' });
+      } catch { push({ name, type: 'unavailable', reason: '文件读取失败，请重新选择。' }); }
     }
-    for (const node of attachmentNodes()) {
-      if (node.querySelector('img') || node.matches('img') || files.some(file => node.textContent.includes(file.name))) continue;
-      add({ name: (node.textContent.trim() || '当前附件').slice(0, 200), type: 'unavailable', reason: '只能看到附件条目，无法读取正文；请在增强面板补充原文件。' });
+    const files = [...currentFiles(), ...($('.attachment-files').files || [])];
+    for (const entry of readComposerContext(composer)) {
+      if (entry.kind === 'annotation') {
+        const supplement = annotationSupplements.get(entry.sourceId);
+        if (entry.reason && !supplement) add({ ...entry, node: undefined, type: 'unavailable' });
+        else {
+          const quote = supplement?.quote ?? entry.quote, comment = supplement?.comment ?? entry.comment;
+          const text = `选中文字：\n${quote || '未提供选中文字'}\n\n用户注释：\n${comment || '未填写注释（仅选中了文字）'}`;
+          if (text.length > 60000) add({ name: entry.name, kind: 'annotation', sourceId: entry.sourceId, type: 'unavailable', reason: '注释与选中文字合计超过 60,000 字符，请缩短后补充。' });
+          else add({ name: entry.name, kind: 'annotation', sourceId: entry.sourceId, type: 'text', text, quote, comment, supplemented: !!supplement });
+        }
+      } else if (fileReplacements.has(entry.sourceId)) await addFile(fileReplacements.get(entry.sourceId), { sourceId: entry.sourceId, originalName: entry.name, supplemented: true });
+      else if (entry.file) await addFile(entry.file, { sourceId: entry.sourceId });
+      else if (typeof entry.text === 'string') {
+        if (entry.text.length > 60000) add({ name: entry.name, type: 'unavailable', kind: 'file', sourceId: entry.sourceId, reason: '文本超过 60,000 字符，请补充较短文本。' });
+        else add({ name: entry.name, type: 'text', kind: 'file', sourceId: entry.sourceId, text: entry.text });
+      } else if (!files.some(file => entry.name === file.name)) add({ name: entry.name, type: 'unavailable', kind: 'file', sourceId: entry.sourceId, reason: '客户端只提供了附件条目，未向面板提供可读取的原文件，无法读取正文；尚不能确认原文件是否仍在磁盘。请在此补充原文件。' });
     }
+    for (const file of files) await addFile(file);
     return items;
+  }
+  function renderContext(items) {
+    const gaps = items.filter(item => item.type === 'unavailable'), enabled = $('.include-attachments').checked;
+    $('.attachment-summary').textContent = `${enabled ? '增强时将发送' : '仅本地查看，未勾选发送'}：${items.filter(item => item.type === 'image').length} 张图片、${items.filter(item => item.type === 'text' && item.kind !== 'annotation').length} 份文本、${items.filter(item => item.kind === 'annotation' && item.type === 'text').length} 项注释。${gaps.length ? `${gaps.length} 项无法读取，请展开查看缺口。` : ''}`;
+    const list = $('.context-list'), opened = new Set([...list.children].filter(card => card.open).map(card => card._sparkSourceId)); list.replaceChildren();
+    function body(card, label, text) { const heading = document.createElement('p'); heading.className = 'context-note'; heading.textContent = label; const pre = document.createElement('pre'); pre.className = 'context-body'; pre.textContent = text; card.append(heading, pre); }
+    function action(card, label, fn) { const button = document.createElement('button'); button.type = 'button'; button.className = 'context-action'; button.textContent = label; button.addEventListener('click', fn); card.append(button); }
+    if (!items.length) { const empty = document.createElement('p'); empty.textContent = '当前输入区没有可识别的附件或注释。可在此补充原文件。'; list.append(empty); }
+    for (const item of items) {
+      const card = document.createElement('details'); card.className = 'context-card'; card.dataset.kind = item.kind || 'file'; card._sparkSourceId = item.sourceId || item.name; card.open = opened.has(card._sparkSourceId);
+      const summary = document.createElement('summary'); summary.textContent = `${item.name} · ${item.type === 'unavailable' ? '内容未读取' : item.supplemented ? '已读取补充内容' : '可查看内容'}`; card.append(summary);
+      if (item.originalName) body(card, '对应的原附件', item.originalName);
+      if (item.kind === 'annotation' && item.type === 'text') { body(card, '选中文字', item.quote || '未提供选中文字'); body(card, '用户注释', item.comment || '未填写注释（仅选中了文字）'); }
+      else if (item.type === 'text') body(card, '附件正文', item.text || '（空文件）');
+      else if (item.type === 'image') { const img = document.createElement('img'); img.className = 'context-image'; img.src = item.dataUrl; img.alt = item.name; card.append(img); }
+      else body(card, item.kind === 'annotation' ? '注释缺口' : '原文件读取情况', item.reason);
+      if (item.type === 'unavailable' && item.kind === 'annotation') {
+        const quoteLabel = document.createElement('label'); quoteLabel.textContent = '补充选中文字（可选）'; const quote = document.createElement('textarea'); quote.className = 'context-field'; quote.maxLength = 60000; quote.setAttribute('aria-label', `${item.name}：补充选中文字`); quoteLabel.append(quote);
+        const commentLabel = document.createElement('label'); commentLabel.textContent = '补充注释正文'; const comment = document.createElement('textarea'); comment.className = 'context-field'; comment.maxLength = 60000; comment.setAttribute('aria-label', `${item.name}：补充注释正文`); commentLabel.append(comment); card.append(quoteLabel, commentLabel);
+        action(card, '保存注释补充', () => { if (!quote.value.trim() && !comment.value.trim()) { showStatus('请先填写注释正文或选中文字。'); return; } annotationSupplements.set(item.sourceId, { quote: quote.value, comment: comment.value }); invalidateContext(); refreshContext(); });
+      } else if (item.sourceId && item.kind !== 'annotation') action(card, '补充／更换此原文件', () => { replacementTarget = item.sourceId; $('.attachment-replacement').click(); });
+      if (item.supplemented && item.sourceId) action(card, '移除补充', () => { fileReplacements.delete(item.sourceId); annotationSupplements.delete(item.sourceId); invalidateContext(); refreshContext(); });
+      list.append(card);
+    }
+  }
+  function invalidateContext() { cancel(); ready = false; showStatus('附件或注释已更新，查看后请重新增强。'); updateButtons(); }
+  async function refreshContext() {
+    const number = ++contextReadNumber, target = editor, fingerprint = attachmentFingerprint();
+    try {
+      const items = await collectAttachments();
+      if (number !== contextReadNumber || target !== editor || fingerprint !== attachmentFingerprint()) return null;
+      contextItems = items; renderContext(items); schedulePosition(); return items;
+    } catch (error) { if (number === contextReadNumber) { contextItems = []; $('.context-list').replaceChildren(); $('.attachment-summary').textContent = error.message; showStatus(error.message, true); } return null; }
   }
   const colorProbe = document.createElement('canvas'); colorProbe.width = colorProbe.height = 1;
   const colorContext = colorProbe.getContext('2d', { willReadFrequently: true });
@@ -239,6 +290,11 @@
       if (!panel.hidden) showStatus('输入框已切换。请重新增强当前草稿。', true);
       updateButtons();
     }
+    const scope = editor ? `${route()}|${conversationKey(editor)}` : null;
+    if (scope !== contextScope || scopeEditor !== editor) {
+      contextScope = scope; scopeEditor = editor; contextReadNumber++; contextItems = []; replacementTarget = null;
+      fileReplacements.clear(); annotationSupplements.clear(); $('.attachment-files').value = ''; $('.attachment-replacement').value = ''; $('.context-list').replaceChildren(); $('.attachment-summary').textContent = '展开“查看附件正文与注释内容”并刷新，或点击星光读取当前内容。';
+    }
     if (!editor) { placementReady = false; triggerHost.hidden = true; triggerHost.style.display = 'none'; return; }
     // The primary action becomes Stop during generation. Both states must reserve space.
     const action = [...composer.querySelectorAll('button')].find(button => button.getBoundingClientRect().width > 15 && (
@@ -268,15 +324,15 @@
     snapshot = takeSnapshot();
     const text = $('.mode').value === 'reply' ? $('.reply-source').value : snapshot.text;
     $('.original').textContent = snapshot.text || '还没有输入内容'; $('.count').textContent = `${text.length.toLocaleString()} 字符`;
-    if (!text.trim()) { updateButtons(); return showStatus('请先写下准备发送的文字，再点击重新增强。'); }
-    if (text.length > 20000) { updateButtons(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
     const id = pending = `${Date.now()}-${++requestNumber}`;
     panel.setAttribute('aria-busy', 'true'); showStatus('正在读取当前附件…原始草稿会保留。'); updateButtons();
     try {
-      const attachments = $('.include-attachments').checked ? await collectAttachments() : [];
+      const items = await refreshContext();
       if (pending !== id) return;
-      const gaps = attachments.filter(item => item.type === 'unavailable');
-      $('.attachment-summary').textContent = $('.include-attachments').checked ? `将发送 ${attachments.filter(item => item.type === 'image').length} 张图片、${attachments.filter(item => item.type === 'text').length} 份文本。${gaps.map(item => `${item.name}：${item.reason}`).join('；')}` : '本次只增强文字，未读取附件。';
+      if (!items) { cancel(); return; }
+      if (!text.trim()) { cancel(); return showStatus('可展开查看附件和注释；写下准备发送的文字后再增强。'); }
+      if (text.length > 20000) { cancel(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
+      const attachments = $('.include-attachments').checked ? items.map(item => ({ name: item.originalName ? (item.originalName + '（已补充：' + item.name + '）').slice(0,200) : item.name, type: item.type, ...(item.type === 'text' ? { text: item.text } : item.type === 'image' ? { dataUrl: item.dataUrl } : { reason: item.reason }) })) : [];
       if (!matches(snapshot)) { cancel(); return showStatus('读取期间草稿或附件已变化，请重新增强。', true); }
       showStatus('正在调用你配置的模型…原始草稿会保留。');
       send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, scene: $('.scene').value, strength: $('.strength').value });
@@ -286,7 +342,7 @@
     const reply = $('.mode').value === 'reply'; $('.reply-source').hidden = !reply; $('.original').hidden = reply; $('.scene').disabled = $('.strength').disabled = reply;
     $('.head h2').textContent = reply ? '快速优化答复' : '增强提示词'; $('.mode-help').textContent = reply ? '只整理你的答复，不补充信息、不替你选择。可在下方编辑准备回复的文字，再重新增强。' : '整理目标与约束，结合可读取的当前附件。';
   }
-  function open(quick = false) { if (!editor) return; if (quick || composer.matches('[data-request-input-activity-root]')) $('.mode').value = 'reply'; $('.reply-source').value = read(editor); syncMode(); panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.head').focus({ preventScroll: true }); }
+  function open(quick = false) { discover(); if (!editor) return; if (quick || composer.matches('[data-request-input-activity-root]')) $('.mode').value = 'reply'; $('.reply-source').value = read(editor); syncMode(); panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.head').focus({ preventScroll: true }); }
   function close() { cancel(); panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (triggerHost.isConnected) trigger.focus({ preventScroll: true }); }
   async function replace(saved, text) {
     if (!matches(saved)) throw new Error('草稿或聊天已变化，已停止替换。');
@@ -335,7 +391,11 @@
   for (const field of [$('.scene'), $('.strength')]) on(field, 'change', () => { cancel(); ready = false; showStatus('选项已更新，请点击“重新增强”。'); updateButtons(); });
   on($('.mode'), 'change', () => { cancel(); ready = false; if ($('.mode').value === 'reply') $('.reply-source').value = read(editor); syncMode(); showStatus('模式已切换，请点击“重新增强”。'); updateButtons(); schedulePosition(); });
   on($('.reply-source'), 'input', () => { cancel(); ready = false; showStatus('答复已修改，请重新增强。'); updateButtons(); });
-  for (const field of [$('.include-attachments'), $('.attachment-files')]) on(field, 'change', () => { cancel(); ready = false; $('.attachment-summary').textContent = '附件选项已更新，请重新增强。'; showStatus('请点击“重新增强”，将按新选择读取附件。'); updateButtons(); });
+  on($('.include-attachments'), 'change', () => { invalidateContext(); renderContext(contextItems); });
+  on($('.attachment-files'), 'change', () => { invalidateContext(); refreshContext(); });
+  on($('.attachment-replacement'), 'change', () => { const file = $('.attachment-replacement').files?.[0]; if (file && replacementTarget) { fileReplacements.set(replacementTarget, file); invalidateContext(); refreshContext(); } $('.attachment-replacement').value = ''; replacementTarget = null; });
+  on($('.add-attachments'), 'click', () => $('.attachment-files').click());
+  on($('.refresh-attachments'), 'click', () => refreshContext());
   on(preview, 'input', updateButtons);
   on($('.apply'), 'click', async event => {
     if (!event.isTrusted || $('.apply').disabled) return;
@@ -384,7 +444,7 @@
     failPending(error) { if (pending) this.deliver({ requestId: pending, error }); },
     status() { return { version: VERSION, editorFound: !!editor?.isConnected, buttonVisible: triggerHost.isConnected && !triggerHost.hidden && triggerHost.style.visibility !== 'hidden', panelOpen: !panel.hidden, pending: !!pending, replacementBlockReason: panel.hidden ? null : replacementReason() }; },
     destroy() {
-      destroyed = true; cancel(); observer.disconnect(); panelResize.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
+      destroyed = true; contextReadNumber++; contextItems = []; fileReplacements.clear(); annotationSupplements.clear(); cancel(); observer.disconnect(); panelResize.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
       for (const dispose of disposers) dispose(); host.remove(); triggerHost.remove(); snapshot = previous = null; delete globalThis[KEY];
     }
   };

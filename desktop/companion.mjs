@@ -8,14 +8,15 @@ import { CdpClient, isCodexTarget, listTargets } from './cdp.mjs';
 import { enhanceWithApi, validateInput } from '../plugin/src/api.js';
 import { validateAttachments } from '../plugin/src/attachments.js';
 import { loadConfig, resolveConfigPath } from '../plugin/src/config.mjs';
+import { readComposerContext } from './composer-context.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 const BINDING = '__promptSparkDesktopRequest';
 const STATE = '__PROMPT_SPARK_DESKTOP__';
 const SCENES = new Set(['auto', 'general', 'writing', 'coding', 'learning', 'analysis']);
 const STRENGTHS = new Set(['concise', 'balanced', 'detailed']);
 const execFileAsync = promisify(execFile);
-const injector = await readFile(new URL('./injector.js', import.meta.url), 'utf8');
+const injector = `(() => { ${readComposerContext.toString()}; ${await readFile(new URL('./injector.js', import.meta.url), 'utf8')} })();`;
 
 export function validateEnhancement(payload) {
   if (!payload || typeof payload !== 'object' || !/^[a-zA-Z0-9-]{1,80}$/.test(payload.requestId || '')) throw new Error('增强请求无效。');
