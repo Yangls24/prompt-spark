@@ -20,7 +20,7 @@ body{background:#f7f8f3;color:#30392a;font:15px/1.8 "Segoe UI","Microsoft YaHei"
 window.submitted=0;window.controlledValue='';document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();window.submitted++});document.addEventListener('input',e=>{if(e.target.matches('.ProseMirror,textarea'))window.controlledValue=e.target.innerText??e.target.value});
 </script><script type="importmap">${JSON.stringify({ imports: Object.fromEntries(['prosemirror-model', 'prosemirror-state', 'prosemirror-view', 'prosemirror-transform', 'prosemirror-history', 'orderedmap', 'rope-sequence'].map(name => [name, `/modules/${name}`])) })}</script><script type="module">
 import {Schema} from 'prosemirror-model'; import {EditorState} from 'prosemirror-state'; import {EditorView} from 'prosemirror-view'; import {history} from 'prosemirror-history';
-const schema = new Schema({nodes:{doc:{content:'block+'},paragraph:{content:'inline*',group:'block',parseDOM:[{tag:'p'}],toDOM:()=>['p',0]},text:{group:'inline'},reference:{group:'inline',inline:true,atom:true,attrs:{label:{}},toDOM:node=>['span',{contenteditable:'false'},node.attrs.label],parseDOM:[{tag:'span[contenteditable=false]',getAttrs:dom=>({label:dom.textContent})}]}}});
+const schema = new Schema({nodes:{doc:{content:'block+'},paragraph:{content:'inline*',group:'block',parseDOM:[{tag:'p'}],toDOM:()=>['p',0]},text:{group:'inline'},reference:{group:'inline',inline:true,atom:true,attrs:{label:{}},toDOM:node=>['span',{contenteditable:'false'},node.attrs.label],parseDOM:[{tag:'span[contenteditable=false]',getAttrs:dom=>({label:dom.textContent})}]}},marks:{strong:{parseDOM:[{tag:'strong'}],toDOM:()=>['strong',0]}}});
 const makeDoc=text=>schema.node('doc',null,text.split('\\n').map(line=>schema.node('paragraph',null,line?schema.text(line):null)));
 window.pmView=new EditorView({mount:document.querySelector('.ProseMirror')},{state:EditorState.create({schema,doc:makeDoc(${JSON.stringify(original)}),plugins:[history()]}),dispatchTransaction(tr){this.updateState(this.state.apply(tr));window.controlledValue=this.state.doc.textBetween(0,this.state.doc.content.size,'\\n')}});
 window.setDraftText=text=>window.pmView.dispatch(window.pmView.state.tr.replaceWith(0,window.pmView.state.doc.content.size,makeDoc(text).content));
@@ -82,9 +82,10 @@ try {
     await page.locator('.toolbar > button').evaluate(el => { el.type = 'submit'; el.setAttribute('aria-label', '发送消息'); });
     await button.waitFor();
   });
-  await check('real CDP binding calls API with only current draft and previews without sending', async () => {
+  await check('real CDP binding includes current draft and reports unreadable attachment without sending', async () => {
     await open(); assert.equal(await preview.inputValue(), enhanced); assert.equal(await draft(), original);
-    assert.equal(requests[0].messages.find(m => m.role === 'user').content, original); assert.equal(await page.evaluate(() => window.submitted), 0);
+    const parts = requests[0].messages.find(m => m.role === 'user').content;
+    assert.equal(parts[0].text, original); assert.match(JSON.stringify(parts), /无法读取正文/); assert.equal(await page.evaluate(() => window.submitted), 0);
     const docs = fileURLToPath(new URL('../docs/', import.meta.url)); await mkdir(docs, { recursive: true });
     await page.screenshot({ path: path.join(docs, 'desktop-preview.png') });
   });
@@ -115,8 +116,15 @@ try {
   });
   await check('rich inline reference chips are not flattened or replaced', async () => {
     await page.evaluate(() => window.addReference());
-    await button.click(); await page.waitForTimeout(450); assert.equal(await apply.isDisabled(), true); assert.match(await status.innerText(), /特殊格式/);
+    await button.click(); await page.waitForTimeout(450); assert.equal(await apply.isDisabled(), true); assert.match(await panel.locator('.apply-reason').innerText(), /内嵌图片、引用/);
+    // A later copy success must not erase the persistent explanation.
+    await status.evaluate(el => { el.textContent = '增强稿已复制。'; }); assert.match(await panel.locator('.apply-reason').innerText(), /暂不能一键替换/);
     assert.equal(await editor.locator('[contenteditable=false]').count(), 1); await panel.locator('.close').click(); await page.evaluate(text => window.setDraftText(text), original);
+  });
+  await check('ordinary marked text can replace and undo without unnecessary format lockout', async () => {
+    await page.evaluate(()=>{const view=window.pmView;view.dispatch(view.state.tr.addMark(0,view.state.doc.content.size,view.state.schema.marks.strong.create()));});
+    assert.equal(await editor.locator('strong').count(),1);await open();await apply.click();await page.waitForTimeout(180);assert.equal(await draft(),enhanced);
+    await panel.locator('.undo').click();await page.waitForTimeout(180);assert.equal(await draft(),original);
   });
   await check('same-route chat identity changes also invalidate a preview', async () => {
     await open(); await page.locator('[data-testid=composer]').evaluate(el => el.setAttribute('data-thread-id', 'another-thread'));
@@ -145,6 +153,61 @@ try {
     const box = await panel.locator('.panel').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= 500 && box.y >= 0 && box.y + box.height <= 780);
     assert.equal(await page.evaluate(() => window.submitted), 0); await panel.locator('.close').click();
     await page.setViewportSize({ width: 1180, height: 900 }); await page.emulateMedia({ colorScheme: 'light' });
+  });
+  await check('current image attachment reaches multimodal API and survives replace and undo', async () => {
+    await page.locator('[data-attachment]').evaluate(el => { const canvas=document.createElement('canvas'); canvas.width=48;canvas.height=24;canvas.getContext('2d').fillText('UI',1,15);const img=document.createElement('img');img.src=canvas.toDataURL();img.alt='按钮截图.png';el.replaceChildren(img); });
+    await open();
+    const parts=requests.at(-1).messages[1].content; assert.ok(parts.some(part=>part.type==='image_url'&&part.image_url.url.startsWith('data:image/png;base64,')));
+    assert.match(await panel.locator('.attachment-summary').innerText(), /1 张图片/);
+    const source=await page.locator('[data-attachment] img').getAttribute('src'); await apply.click(); await page.waitForTimeout(200);
+    assert.equal(await page.locator('[data-attachment] img').getAttribute('src'),source);await panel.locator('.undo').click();await page.waitForTimeout(200);assert.equal(await draft(),original);
+  });
+  await check('attachment changes after preview disable replacement with an explicit reason', async () => {
+    await open(); await page.locator('[data-attachment] img').evaluate(img=>{const c=document.createElement('canvas');c.width=20;c.height=20;img.src=c.toDataURL();});
+    await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);assert.match(await panel.locator('.apply-reason').innerText(),/附件或聊天已变化/);await panel.locator('.close').click();
+  });
+  await check('attachment opt-out sends only text and manual UTF-8 text can be included', async () => {
+    await button.click();await waitReady();await panel.locator('.include-attachments').uncheck();await panel.locator('.regenerate').click();await waitReady();assert.equal(requests.at(-1).messages[1].content,original);
+    await panel.locator('.attachment-files').setInputFiles({name:'repro.md',mimeType:'text/markdown',buffer:Buffer.from('已确认：按钮灰色。原因待验证。')});
+    await panel.locator('.include-attachments').check();await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/原因待验证/);await panel.locator('.close').click();
+    await panel.locator('.attachment-files').setInputFiles([]);
+  });
+  await check('unsupported files are explicit gaps instead of invented contents', async () => {
+    await open();await panel.locator('.attachment-files').setInputFiles({name:'records.pdf',mimeType:'application/pdf',buffer:Buffer.from('not-a-real-pdf')});
+    await panel.locator('.regenerate').click();await waitReady();assert.match(await panel.locator('.attachment-summary').innerText(),/此格式尚不能读取/);
+    assert.match(JSON.stringify(requests.at(-1).messages[1]),/records.pdf/);assert.ok(!JSON.stringify(requests.at(-1)).includes('not-a-real-pdf'));
+    await panel.locator('.close').click();await panel.locator('.attachment-files').setInputFiles([]);
+  });
+  await check('remote image locations are not fetched and are reported as unreadable', async () => {
+    await page.locator('[data-attachment] img').evaluate(img=>{img.src='https://example.invalid/private.png';});
+    await open();assert.ok(!requests.at(-1).messages[1].content.some(part=>part.type==='image_url'));assert.match(await panel.locator('.attachment-summary').innerText(),/不可安全读取/);
+    await panel.locator('.close').click();await page.locator('[data-attachment]').evaluate(el=>{el.textContent='附件保留测试.txt';});
+  });
+  await check('quick reply shortcut uses minimal rewrite instructions and supports editable source', async () => {
+    await editor.focus();await page.keyboard.press('Control+Shift+Q');await waitReady();assert.equal(await panel.locator('.mode').inputValue(),'reply');
+    await panel.locator('.reply-source').fill('大概第二个吧，但时间还没定');assert.equal(await apply.isDisabled(),true);await panel.locator('.regenerate').click();await waitReady();
+    const messages=requests.at(-1).messages;assert.match(messages[0].content,/不擅自替用户选择/);assert.equal(messages[1].content[0].text,'大概第二个吧，但时间还没定');assert.equal(await draft(),original);
+    await panel.locator('.close').click();
+  });
+  await check('panel drags, stays put, resizes with keyboard, clamps to viewport and resets', async () => {
+    await open();const surface=panel.locator('.panel'),head=panel.locator('.head'),first=await surface.boundingBox(),h=await head.boundingBox();
+    await page.mouse.move(h.x+80,h.y+10);await page.mouse.down();await page.mouse.move(h.x+30,h.y+45,{steps:6});await page.mouse.up();
+    const moved=await surface.boundingBox();assert.ok(Math.abs(moved.x-first.x)>20||Math.abs(moved.y-first.y)>20);await page.waitForTimeout(1200);assert.deepEqual(await surface.boundingBox(),moved);
+    await head.focus();await page.keyboard.press('Alt+ArrowRight');const resized=await surface.boundingBox();assert.ok(resized.width>moved.width);
+    // Exercise native bottom-right resize grip as well as the accessible keyboard path.
+    await page.mouse.move(resized.x+resized.width-3,resized.y+resized.height-3);await page.mouse.down();await page.mouse.move(resized.x+resized.width+37,resized.y+resized.height-25,{steps:6});await page.mouse.up();
+    assert.ok((await surface.boundingBox()).width>resized.width);
+    await page.setViewportSize({width:390,height:650});await page.waitForTimeout(250);const small=await surface.boundingBox();assert.ok(small.x>=0&&small.y>=0&&small.x+small.width<=390&&small.y+small.height<=650);
+    await panel.locator('.reset').click();await page.setViewportSize({width:1180,height:900});await page.waitForTimeout(250);assert.equal(Math.round((await surface.boundingBox()).width),430);await panel.locator('.close').click();
+  });
+  await check('native question reply field gets quick mode and replacement targets only that field', async () => {
+    await page.evaluate(()=>{const card=document.createElement('section');card.setAttribute('data-request-input-activity-root','request-1');card.style.cssText='position:fixed;top:15px;left:35px;width:750px;background:white;padding:12px;z-index:20';card.innerHTML='<p>请选择你的方案</p><div data-request-input-other-row style="display:flex;gap:8px"><input type="text" aria-label="其他答复" style="flex:1;min-width:100px;height:36px"><button type="button">发送</button></div>';document.body.append(card);card.querySelector('input').value='第二个，不过还没有确定';window.questionSubmitted=0;card.querySelector('button').onclick=()=>window.questionSubmitted++;});
+    const answer=page.getByRole('textbox',{name:'其他答复'});await answer.focus();await page.waitForTimeout(300);await page.keyboard.press('Control+Shift+Q');await waitReady();assert.equal(await panel.locator('.mode').inputValue(),'reply');
+    await page.locator('[data-request-input-activity-root] p').evaluate(el=>el.textContent='另一个问题');await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);
+    await panel.locator('.regenerate').click();await waitReady();await apply.click();await page.waitForTimeout(200);assert.equal(await answer.inputValue(),enhanced);assert.equal(await draft(),original);assert.equal(await page.evaluate(()=>window.questionSubmitted),0);
+    await panel.locator('.undo').click();await page.waitForTimeout(200);assert.equal(await answer.inputValue(),'第二个，不过还没有确定');await page.locator('[data-request-input-activity-root]').evaluate(el=>el.remove());await editor.focus();await page.waitForTimeout(300);
+    // Return to prompt mode for subsequent compatibility checks.
+    await open();await panel.locator('.mode').selectOption('enhance');await panel.locator('.close').click();
   });
   await check('textarea hosts also replace and restore multi-line text with input events', async () => {
     await editor.evaluate(el => { window.pmView.destroy(); const area = document.createElement('textarea'); area.className = 'ProseMirror'; area.value = '第一行\n第二行'; el.replaceWith(area); });

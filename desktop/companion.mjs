@@ -6,9 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CdpClient, isCodexTarget, listTargets } from './cdp.mjs';
 import { enhanceWithApi, validateInput } from '../plugin/src/api.js';
+import { validateAttachments } from '../plugin/src/attachments.js';
 import { loadConfig, resolveConfigPath } from '../plugin/src/config.mjs';
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.3.0';
 const BINDING = '__promptSparkDesktopRequest';
 const STATE = '__PROMPT_SPARK_DESKTOP__';
 const SCENES = new Set(['auto', 'general', 'writing', 'coding', 'learning', 'analysis']);
@@ -20,7 +21,8 @@ export function validateEnhancement(payload) {
   if (!payload || typeof payload !== 'object' || !/^[a-zA-Z0-9-]{1,80}$/.test(payload.requestId || '')) throw new Error('增强请求无效。');
   validateInput(payload.text);
   if (!SCENES.has(payload.scene) || !STRENGTHS.has(payload.strength)) throw new Error('请选择有效的增强选项。');
-  return { text: payload.text, scene: payload.scene, strength: payload.strength };
+  if (payload.mode !== undefined && !['enhance', 'reply'].includes(payload.mode)) throw new Error('请选择有效的优化模式。');
+  return { text: payload.text, scene: payload.scene, strength: payload.strength, ...(payload.mode !== undefined ? { mode: payload.mode } : {}), ...(payload.attachments !== undefined ? { attachments: validateAttachments(payload.attachments) } : {}) };
 }
 
 /** Each renderer has one pending request. Only its main-frame binding is accepted. */
@@ -33,7 +35,8 @@ export async function attachTarget(target, { enhanceImpl = enhanceWithApi, loadC
     await client.evaluate(`globalThis.${STATE}?.deliver(${JSON.stringify({ requestId: id, ...(result ? { result } : {}), ...(error ? { error } : {}) })})`, context);
   }
   client.on('Runtime.bindingCalled', async event => {
-    if (disposed || event.name !== BINDING || event.executionContextId !== contextId || typeof event.payload !== 'string' || event.payload.length > 150000) return;
+    if (disposed || event.name !== BINDING || event.executionContextId !== contextId || typeof event.payload !== 'string') return;
+    if (event.payload.length > 18 * 1024 * 1024) { await client.evaluate(`globalThis.${STATE}?.failPending('附件请求超过 18 MiB，请减少附件。')`, contextId); return; }
     let payload;
     try { payload = JSON.parse(event.payload); } catch { return; }
     if (payload.type === 'CANCEL') { if (active?.id === payload.requestId) cancel(); return; }

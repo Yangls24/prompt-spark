@@ -1,11 +1,11 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.2.1';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.3.0';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
   const spark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.75 4.5c.15-.45.78-.45.93 0l1.67 4.8 4.8 1.67c.45.16.45.79 0 .94l-4.8 1.67-1.67 4.8c-.15.45-.78.45-.93 0l-1.67-4.8-4.8-1.67c-.45-.15-.45-.78 0-.94l4.8-1.67Z"/><path d="M18.75 3.75v3.5M17 5.5h3.5"/></svg>';
-  const composerSelector = '[data-testid="composer"],.composer-surface-chrome,[class*="ComposerLayoutRoot"],[data-composer-placement="thread"],[data-thread-find-composer],[data-prompt-spark-composer]';
+  const composerSelector = '[data-testid="composer"],.composer-surface-chrome,[class*="ComposerLayoutRoot"],[data-composer-placement="thread"],[data-thread-find-composer],[data-prompt-spark-composer],[data-request-input-activity-root]';
   const style = `
 :host{all:initial;font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;--surface:#fff;--surface-soft:#f5f5f5;--ink:#292929;--muted:#777;--line:#e5e5e5;--hover:rgba(0,0,0,.055);--pressed:rgba(0,0,0,.09);--primary:#242424;--on-primary:#fff;color:var(--ink);color-scheme:light}
 :host([data-theme=dark]){--surface:#292929;--surface-soft:#323232;--ink:#e7e7e7;--muted:#a0a0a0;--line:#414141;--hover:rgba(255,255,255,.075);--pressed:rgba(255,255,255,.12);--primary:#e5e5e5;--on-primary:#242424;color-scheme:dark}
@@ -16,19 +16,22 @@
 .panel{position:fixed;pointer-events:auto;z-index:2147483646;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:auto;padding:21px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 16px 65px #0002;letter-spacing:normal;text-align:left}
 .head{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;font-weight:650;flex:1;margin:0}.close{width:28px;height:28px;border-radius:7px;font-size:22px;background:none;color:var(--muted)}.close:hover{background:var(--hover)}.sub{margin:4px 0 18px 41px;font-size:11px;color:var(--muted)}.row{display:flex;gap:10px;margin-bottom:16px}.field{flex:1;font-size:10px;color:var(--muted)}.field select{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface);font-size:12px}.label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px}.badge{border-radius:12px;background:var(--surface-soft);color:var(--muted);padding:1px 7px;font-size:9px}.original{max-height:74px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);font-size:11px}.preview{width:100%;min-height:172px;max-height:34vh;display:block;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);line-height:1.8;font-size:12px}.status{font-size:10px;line-height:1.7;color:var(--muted);min-height:34px;margin:10px 0}.status.error{color:#c55a47}.actions{display:flex;gap:8px}.btn{border-radius:8px;padding:10px 12px;font-size:11px;background:var(--surface-soft);color:var(--ink);white-space:nowrap}.btn:hover{filter:brightness(.96)}.primary{flex:1;background:var(--primary);color:var(--on-primary)}.footer{display:flex;justify-content:space-between;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 6px 30px #0002;font-size:11px}.link{background:none;color:var(--ink);padding:2px;font-size:11px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.panel{resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(320px,calc(100vh - 32px))}.head{cursor:grab;touch-action:none;user-select:none}.head:active{cursor:grabbing}.reset{font-size:11px;width:auto;padding:3px 6px;background:transparent;color:var(--muted);border-radius:6px}.reset:hover{background:var(--hover)}.reply-source{width:100%;min-height:72px;max-height:18vh;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--ink);font-size:12px;line-height:1.7;resize:vertical}.mode-row{margin-bottom:12px}.mode-help{font-size:11px;color:var(--muted);margin:4px 0 12px}.head:focus-visible{outline:1px solid var(--muted);outline-offset:4px}
 `;
   const host = document.createElement('div'); host.id = 'prompt-spark-desktop-panel';
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${style}</style><section class="panel" hidden role="dialog" aria-label="增强提示词" aria-modal="false">
-<div class="head"><span class="mark">${spark}</span><h2>增强提示词</h2><button class="close" type="button" aria-label="关闭">×</button></div><p class="sub">让想法更清楚，保留你的原意。</p>
+<div class="head" tabindex="0" title="拖动移动；方向键移动；Alt＋方向键调整大小；双击复位"><span class="mark">${spark}</span><h2>增强提示词</h2><button class="reset" type="button" aria-label="重置窗口位置和大小">复位</button><button class="close" type="button" aria-label="关闭">×</button></div><p class="sub">让想法更清楚，保留你的原意。</p>
+<label class="field mode-row">优化模式<select class="mode"><option value="enhance">增强提示词</option><option value="reply">快速优化答复</option></select></label><p class="mode-help">整理目标与约束，结合可读取的当前附件。</p>
 <div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div>
-<div class="label"><span>原始输入</span><span class="count"></span></div><p class="original"></p><label class="label" for="spark-desktop-preview"><span>增强预览 · 可编辑</span><span class="badge">自己的模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="正在整理你的想法…"></textarea>
-<p class="status" role="status" aria-live="polite"></p><div class="actions"><button class="btn regenerate" type="button">重新增强</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换输入框 ↗</button><button class="btn cancel" type="button" hidden>取消</button></div><div class="footer"><span>只处理当前草稿 · 不会自动发送</span><span>Prompt Spark</span></div></section>
+<div class="label"><span>原始输入</span><span class="count"></span></div><p class="original"></p><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴你准备回复 GPT 的答复，仅整理表达，不添加信息。"></textarea><label class="label" for="spark-desktop-preview"><span>优化预览 · 可编辑</span><span class="badge">自己的模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="正在整理你的想法…"></textarea>
+<div class="attachment-info" style="font-size:11px;margin-top:10px;color:var(--muted)"><label><input class="include-attachments" type="checkbox" checked> 结合当前附件（发送至已配置的模型 API）</label><div class="attachment-summary" aria-live="polite"></div><label class="link" style="display:inline-block;cursor:pointer">补充图片／文本附件<input class="attachment-files" type="file" multiple style="display:none" accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.log,.yaml,.yml,.xml,.html,.js,.ts,.py,.css"></label></div>
+<p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" style="font-size:11px;color:var(--muted);margin:0 0 10px" hidden></p><div class="actions"><button class="btn regenerate" type="button">重新增强</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换输入框 ↗</button><button class="btn cancel" type="button" hidden>取消</button></div><div class="footer"><span>只处理当前草稿 · 不会自动发送</span><span>Prompt Spark</span></div></section>
 <div class="toast" role="status" hidden><span></span><button class="link undo" type="button">撤销替换</button><button class="link dismiss" type="button" aria-label="关闭提示">×</button></div>`;
   document.documentElement.append(host);
   const $ = selector => root.querySelector(selector);
-  const panel = $('.panel'), preview = $('.preview');
+  const panel = $('.panel'), preview = $('#spark-desktop-preview');
   const triggerHost = document.createElement('span'); triggerHost.id = 'prompt-spark-desktop-button';
   triggerHost.style.cssText = 'display:none;flex:0 0 auto;align-items:center;align-self:center;vertical-align:middle;margin:0 4px 0 0;position:relative;z-index:10';
   const triggerRoot = triggerHost.attachShadow({ mode: 'open' });
@@ -36,20 +39,26 @@
   const trigger = triggerRoot.querySelector('button');
   let editor = null, composer = null, snapshot = null, previous = null, pending = null, ready = false, writing = false;
   let destroyed = false, discoveryTimer = null, positionFrame = 0, requestNumber = 0, placementReady = false;
+  let manualPosition = false, moving = null;
   const disposers = [];
   function on(node, name, callback, options) { node.addEventListener(name, callback, options); disposers.push(() => node.removeEventListener(name, callback, options)); }
   function route() { return location.pathname + location.search + location.hash; }
+  function isTextControl(el) { return el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement; }
+  function questionIdentity() {
+    const question = editor?.closest('[data-request-input-activity-root]');
+    return question ? JSON.stringify({ text: question.textContent, selected: [...question.querySelectorAll('[aria-checked="true"],input:checked')].map(el => [el.getAttribute('aria-label'), el.getAttribute('value')]) }) : null;
+  }
   function conversationKey(el) {
     const parts = [];
     for (let node = el, level = 0; node && level < 14; node = node.parentElement, level++) {
-      for (const name of ['data-thread-id', 'data-conversation-id', 'data-above-composer-conversation-id', 'data-app-shell-active-page']) {
+      for (const name of ['data-thread-id', 'data-conversation-id', 'data-above-composer-conversation-id', 'data-app-shell-active-page', 'data-request-input-activity-root']) {
         if (node.hasAttribute(name)) parts.push(`${name}:${node.getAttribute(name)}`);
       }
     }
     return parts.join('|');
   }
   function domText(el) {
-    if (el instanceof HTMLTextAreaElement) return el.value;
+    if (isTextControl(el)) return el.value;
     function walk(node) {
       if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
       if (node.nodeType !== Node.ELEMENT_NODE) return '';
@@ -66,7 +75,7 @@
     return walk(el).replace(/\r\n/g, '\n');
   }
   function read(el) {
-    if (el instanceof HTMLTextAreaElement) return el.value;
+    if (isTextControl(el)) return el.value;
     // ProseMirror's canonical document avoids browser-dependent innerText paragraph gaps.
     const doc = el.pmViewDesc?.node;
     if (doc?.type?.name === 'doc' && typeof doc.textBetween === 'function' && !hasSpecialContent(el)) return doc.textBetween(0, doc.content.size, '\n', leaf => leaf.type.name === 'hard_break' ? '\n' : '');
@@ -75,41 +84,105 @@
   function visible(el) { const r = el.getBoundingClientRect(); return r.width > 80 && r.height > 16 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && !el.closest('[hidden],[inert],[aria-hidden="true"]'); }
   function eligible(el) { return el instanceof Element && !host.contains(el) && !triggerHost.contains(el) && !el.disabled && !el.readOnly && visible(el) && el.closest(composerSelector) && !el.closest('[data-app-shell-active-page="false"]'); }
   function findEditor() {
-    const candidates = [...document.querySelectorAll('textarea,[contenteditable="true"], [contenteditable="plaintext-only"]')].filter(eligible);
+    const candidates = [...document.querySelectorAll('textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[data-request-input-other-row] input:not([type]),[data-request-input-other-row] input[type="text"]')].filter(eligible);
     const focused = candidates.find(el => el === document.activeElement || el.contains(document.activeElement));
     if (focused) return focused;
+    if (!panel.hidden && candidates.includes(editor)) return editor;
+    const question = candidates.filter(el => el.closest('[data-request-input-activity-root]'));
+    if (question.length === 1) return question[0];
     return candidates.length === 1 ? candidates[0] : null;
   }
   function takeSnapshot() {
-    return { editor, composer, text: read(editor), html: editor instanceof HTMLTextAreaElement ? null : editor.innerHTML, route: route(), conversation: conversationKey(editor) };
+    return { editor, composer, text: read(editor), html: isTextControl(editor) ? null : editor.innerHTML, attachments: attachmentFingerprint(), question: questionIdentity(), route: route(), conversation: conversationKey(editor) };
   }
   function matches(saved) {
     return !!saved && saved.editor.isConnected && saved.composer.isConnected && saved.route === route() &&
       editor === saved.editor && composer === saved.composer && eligible(saved.editor) && conversationKey(saved.editor) === saved.conversation && read(saved.editor) === saved.text &&
-      (saved.html === null || saved.editor.innerHTML === saved.html);
+      (saved.html === null || saved.editor.innerHTML === saved.html) && saved.attachments === attachmentFingerprint() && saved.question === questionIdentity();
   }
   function hasSpecialContent(el) {
-    if (el instanceof HTMLTextAreaElement) return false;
-    if (el.querySelector('[contenteditable="false"],a,img,video,audio,pre,code,strong,b,em,i,blockquote,ul,ol,table,[data-type="mention"]')) return true;
+    if (isTextControl(el)) return false;
+    if (el.querySelector('[contenteditable="false"],img,video,audio,pre,blockquote,ul,ol,table,[data-type="mention"]')) return true;
     let special = false;
     el.pmViewDesc?.node?.descendants(node => {
-      if ((node.isInline && !node.isText && node.type.name !== 'hard_break') || node.marks?.length) special = true;
+      if (node.isInline && !node.isText && node.type.name !== 'hard_break') special = true;
     });
     return special;
   }
   function showStatus(message, error = false) { $('.status').textContent = message; $('.status').classList.toggle('error', error); }
+  function replacementReason() {
+    if (writing) return '正在写入草稿，请稍候。';
+    if (pending) return '正在读取附件或增强，请稍候。';
+    if (!ready) return '增强成功后才能替换草稿。';
+    if (!preview.value.trim()) return '预览内容为空，请填写后再替换。';
+    if (!matches(snapshot)) return '当前草稿、附件或聊天已变化，请重新增强后再替换。';
+    if (hasSpecialContent(snapshot.editor)) return '输入框含内嵌图片、引用或结构化内容。为避免丢失这些内容，暂不能一键替换；请复制增强稿后，仅替换草稿中的文字。输入框外的普通附件不影响替换。';
+    return '';
+  }
   function updateButtons() {
-    $('.apply').disabled = writing || !!pending || !ready || !preview.value.trim() || !matches(snapshot) || hasSpecialContent(snapshot.editor);
+    const reason = replacementReason();
+    $('.apply').disabled = !!reason;
+    $('.apply').title = reason || '只替换文字，保留输入框外的附件，不会发送';
+    $('.apply-reason').textContent = reason; $('.apply-reason').hidden = !reason || !ready;
     $('.copy').disabled = !ready || !!pending || !preview.value.trim();
     $('.regenerate').disabled = !!pending || writing;
     $('.cancel').hidden = !pending;
   }
-  function send(payload) { try { request(JSON.stringify(payload)); } catch { showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
+  function send(payload) { try { request(JSON.stringify(payload)); } catch { pending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
   function cancel() {
     if (pending) send({ type: 'CANCEL', requestId: pending });
     pending = null; panel.setAttribute('aria-busy', 'false'); updateButtons();
   }
   function stale() { if (!panel.hidden && snapshot && !matches(snapshot) && !writing) { showStatus('草稿或当前聊天已变化。请重新增强，以免覆盖你的修改。', true); updateButtons(); } }
+  // Scope is the active composer only. Never scrape messages, other chats, or arbitrary file paths.
+  const attachmentSelector = '[data-attachment],.composer-attachment-surface,[data-testid*="attachment"]';
+  function attachmentNodes() { return composer ? [...composer.querySelectorAll(attachmentSelector)].filter(node => !node.parentElement?.closest(attachmentSelector)) : []; }
+  function composerImages() { return composer ? [...composer.querySelectorAll('img')].filter(img => img.closest(attachmentSelector) || editor?.contains(img)) : []; }
+  function currentFiles() { return composer ? [...composer.querySelectorAll('input[type=file]')].flatMap(input => [...(input.files || [])]) : []; }
+  function attachmentFingerprint() {
+    return JSON.stringify({ images: composerImages().map(img => img.currentSrc || img.src), nodes: attachmentNodes().map(node => node.textContent), files: currentFiles().map(file => [file.name, file.size, file.lastModified]) });
+  }
+  function fileDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('无法读取文件')); reader.readAsDataURL(file); }); }
+  async function collectAttachments() {
+    const items = [], seen = new Set();
+    let total = 0;
+    function add(item) {
+      if (items.length >= 8) throw new Error('附件超过 8 个，请减少后重试。');
+      if (item.dataUrl?.length > 5.6 * 1024 * 1024) throw new Error('单张图片超过 4 MiB，请压缩后重试。');
+      total += item.dataUrl ? item.dataUrl.length * .75 : (item.text?.length || 0) * 3;
+      if (total > 12 * 1024 * 1024) throw new Error('附件合计超过 12 MiB，请减少后重试。');
+      items.push(item);
+    }
+    for (const img of composerImages()) {
+      const src = img.currentSrc || img.src;
+      if (seen.has(src)) continue; seen.add(src);
+      const name = (img.alt || `当前图片 ${items.length + 1}`).slice(0, 200);
+      if (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(src)) add({ name, type: 'image', dataUrl: src });
+      else if (src.startsWith('blob:') && img.complete && img.naturalWidth) {
+        try { const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; canvas.getContext('2d').drawImage(img, 0, 0); add({ name, type: 'image', dataUrl: canvas.toDataURL('image/png') }); }
+        catch { add({ name, type: 'unavailable', reason: '图片预览无法导出，请在增强面板补充原图。' }); }
+      } else add({ name, type: 'unavailable', reason: '图片未加载或预览地址不可安全读取，请补充原图。' });
+    }
+    const files = [...currentFiles(), ...($('.attachment-files').files || [])];
+    for (const file of files) {
+      const key = `${file.name}:${file.size}:${file.lastModified}`; if (seen.has(key)) continue; seen.add(key);
+      const name = file.name.slice(0, 200);
+      if (file.size > 4 * 1024 * 1024) { add({ name, type: 'unavailable', reason: '文件超过 4 MiB，未读取。' }); continue; }
+      try {
+        if (/^image\/(png|jpeg|webp|gif)$/.test(file.type)) add({ name, type: 'image', dataUrl: await fileDataUrl(file) });
+        else if (/\.(txt|md|csv|json|log|yaml|yml|xml|html|js|ts|py|css)$/i.test(name) || file.type.startsWith('text/')) {
+          const text = await file.text();
+          if (text.length > 60000 || text.includes('\uFFFD') || text.includes('\0')) add({ name, type: 'unavailable', reason: '文本超过 60,000 字符或编码无法辨认，请提供较短的 UTF-8 文本。' });
+          else add({ name, type: 'text', text });
+        } else add({ name, type: 'unavailable', reason: '此格式尚不能读取（包括 PDF、Word）；请补充文本或截图。' });
+      } catch { add({ name, type: 'unavailable', reason: '文件读取失败，请重新选择。' }); }
+    }
+    for (const node of attachmentNodes()) {
+      if (node.querySelector('img') || node.matches('img') || files.some(file => node.textContent.includes(file.name))) continue;
+      add({ name: (node.textContent.trim() || '当前附件').slice(0, 200), type: 'unavailable', reason: '只能看到附件条目，无法读取正文；请在增强面板补充原文件。' });
+    }
+    return items;
+  }
   const colorProbe = document.createElement('canvas'); colorProbe.width = colorProbe.height = 1;
   const colorContext = colorProbe.getContext('2d', { willReadFrequently: true });
   function syncAppearance(action) {
@@ -126,7 +199,11 @@
   }
   function position() {
     positionFrame = 0;
-    if (!placementReady || !editor?.isConnected || !visible(editor)) { triggerHost.hidden = true; triggerHost.style.display = 'none'; stale(); return; }
+    if (!placementReady || !editor?.isConnected || !visible(editor)) {
+      triggerHost.hidden = true; triggerHost.style.display = 'none'; stale();
+      if (!panel.hidden) { if (!manualPosition) { const r = panel.getBoundingClientRect(); panel.style.left = `${(innerWidth-r.width)/2}px`; panel.style.top = `${(innerHeight-r.height)/2}px`; } clampPanel(); }
+      return;
+    }
     triggerHost.hidden = false; triggerHost.style.display = 'inline-flex';
     const r = editor.getBoundingClientRect();
     const own = trigger.getBoundingClientRect(), surface = composer.getBoundingClientRect();
@@ -135,13 +212,23 @@
       return other.width > 0 && other.height > 0 && Math.min(own.right, other.right) - Math.max(own.left, other.left) > .5 && Math.min(own.bottom, other.bottom) - Math.max(own.top, other.top) > .5;
     });
     triggerHost.style.visibility = overlaps || own.left < surface.left || own.right > surface.right || own.top < 0 || own.bottom > innerHeight ? 'hidden' : 'visible';
-    if (!panel.hidden) {
+    if (!panel.hidden && !manualPosition) {
       const rect = panel.getBoundingClientRect(), button = triggerHost.getBoundingClientRect();
       panel.style.left = `${Math.max(12, Math.min(innerWidth - rect.width - 12, button.right - rect.width))}px`;
       const above = Math.min(r.top, button.top) - rect.height - 10;
       panel.style.top = `${Math.max(12, above >= 12 ? above : Math.min(innerHeight - rect.height - 16, button.bottom + 10))}px`;
     }
+    if (!panel.hidden) clampPanel();
   }
+  function clampPanel() {
+    const r = panel.getBoundingClientRect();
+    if (r.width > innerWidth - 24) panel.style.width = `${Math.max(1, innerWidth - 24)}px`;
+    if (r.height > innerHeight - 32) panel.style.height = `${Math.max(1, innerHeight - 32)}px`;
+    const bounds = panel.getBoundingClientRect();
+    panel.style.left = `${Math.max(12, Math.min(bounds.left, innerWidth - bounds.width - 12))}px`;
+    panel.style.top = `${Math.max(12, Math.min(bounds.top, innerHeight - bounds.height - 16))}px`;
+  }
+  function resetPanel() { manualPosition = false; panel.style.width = ''; panel.style.height = ''; schedulePosition(); }
   function schedulePosition() { if (!positionFrame) positionFrame = requestAnimationFrame(position); }
   function discover() {
     if (destroyed || writing) return;
@@ -156,7 +243,8 @@
     // The primary action becomes Stop during generation. Both states must reserve space.
     const action = [...composer.querySelectorAll('button')].find(button => button.getBoundingClientRect().width > 15 && (
       button.type === 'submit' || button.classList.contains('bg-composer-primary') ||
-      /^(?:send(?: message)?|submit|stop(?: generating| response)?|发送(?:消息)?|提交|停止(?:生成)?)(?:\b|$|\s|（|\()/i.test(button.getAttribute('aria-label') || button.getAttribute('title') || '')
+      /^(?:send(?: message)?|submit|stop(?: generating| response)?|发送(?:消息)?|提交|停止(?:生成)?)(?:\b|$|\s|（|\()/i.test(button.getAttribute('aria-label') || button.getAttribute('title') || '') ||
+      (composer.matches('[data-request-input-activity-root]') && /^(发送|提交|Send|Submit)$/i.test(button.textContent.trim()))
     ));
     let anchor = action, container = anchor?.parentElement;
     while (container && composer.contains(container) && container !== composer) {
@@ -174,25 +262,38 @@
     syncAppearance(action);
     stale(); schedulePosition();
   }
-  function generate() {
+  async function generate() {
     cancel(); ready = false; preview.value = '';
     if (!editor?.isConnected) { updateButtons(); return showStatus('请先聚焦聊天输入框。', true); }
     snapshot = takeSnapshot();
-    $('.original').textContent = snapshot.text || '还没有输入内容'; $('.count').textContent = `${snapshot.text.length.toLocaleString()} 字符`;
-    if (!snapshot.text.trim()) { updateButtons(); return showStatus('先在聊天输入框写下想法，再点击星光。'); }
-    if (snapshot.text.length > 20000) { updateButtons(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
-    pending = `${Date.now()}-${++requestNumber}`;
-    panel.setAttribute('aria-busy', 'true'); showStatus('正在调用你配置的模型…原始草稿会保留。'); updateButtons();
-    send({ type: 'ENHANCE', requestId: pending, text: snapshot.text, scene: $('.scene').value, strength: $('.strength').value });
+    const text = $('.mode').value === 'reply' ? $('.reply-source').value : snapshot.text;
+    $('.original').textContent = snapshot.text || '还没有输入内容'; $('.count').textContent = `${text.length.toLocaleString()} 字符`;
+    if (!text.trim()) { updateButtons(); return showStatus('请先写下准备发送的文字，再点击重新增强。'); }
+    if (text.length > 20000) { updateButtons(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
+    const id = pending = `${Date.now()}-${++requestNumber}`;
+    panel.setAttribute('aria-busy', 'true'); showStatus('正在读取当前附件…原始草稿会保留。'); updateButtons();
+    try {
+      const attachments = $('.include-attachments').checked ? await collectAttachments() : [];
+      if (pending !== id) return;
+      const gaps = attachments.filter(item => item.type === 'unavailable');
+      $('.attachment-summary').textContent = $('.include-attachments').checked ? `将发送 ${attachments.filter(item => item.type === 'image').length} 张图片、${attachments.filter(item => item.type === 'text').length} 份文本。${gaps.map(item => `${item.name}：${item.reason}`).join('；')}` : '本次只增强文字，未读取附件。';
+      if (!matches(snapshot)) { cancel(); return showStatus('读取期间草稿或附件已变化，请重新增强。', true); }
+      showStatus('正在调用你配置的模型…原始草稿会保留。');
+      send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, scene: $('.scene').value, strength: $('.strength').value });
+    } catch (error) { if (pending === id) { cancel(); showStatus(error.message, true); } }
   }
-  function open() { if (!editor) return; panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.close').focus({ preventScroll: true }); }
+  function syncMode() {
+    const reply = $('.mode').value === 'reply'; $('.reply-source').hidden = !reply; $('.original').hidden = reply; $('.scene').disabled = $('.strength').disabled = reply;
+    $('.head h2').textContent = reply ? '快速优化答复' : '增强提示词'; $('.mode-help').textContent = reply ? '只整理你的答复，不补充信息、不替你选择。可在下方编辑准备回复的文字，再重新增强。' : '整理目标与约束，结合可读取的当前附件。';
+  }
+  function open(quick = false) { if (!editor) return; if (quick || composer.matches('[data-request-input-activity-root]')) $('.mode').value = 'reply'; $('.reply-source').value = read(editor); syncMode(); panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.head').focus({ preventScroll: true }); }
   function close() { cancel(); panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (triggerHost.isConnected) trigger.focus({ preventScroll: true }); }
   async function replace(saved, text) {
     if (!matches(saved)) throw new Error('草稿或聊天已变化，已停止替换。');
     if (hasSpecialContent(saved.editor)) throw new Error('草稿含引用或特殊格式，请复制预览后手动粘贴，以保留原有内容。');
     const target = saved.editor;
     target.focus({ preventScroll: true });
-    if (target instanceof HTMLTextAreaElement) target.setSelectionRange(0, target.value.length);
+    if (isTextControl(target)) target.setSelectionRange(0, target.value.length);
     else {
       const selection = window.getSelection(), range = document.createRange(); range.selectNodeContents(target);
       selection.removeAllRanges(); selection.addRange(range);
@@ -211,10 +312,30 @@
     } finally { writing = false; updateButtons(); }
   }
   on(trigger, 'click', event => { if (event.isTrusted) panel.hidden ? open() : close(); });
-  on($('.close'), 'click', close);
+  on($('.close[aria-label="关闭"]'), 'click', close);
+  on($('.reset'), 'click', resetPanel);
+  on($('.head'), 'dblclick', event => { if (!event.target.closest('button')) resetPanel(); });
+  on($('.head'), 'pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    const r = panel.getBoundingClientRect(); moving = { id: event.pointerId, x: event.clientX, y: event.clientY, left: r.left, top: r.top }; manualPosition = true; $('.head').setPointerCapture(event.pointerId); event.preventDefault();
+  });
+  on($('.head'), 'pointermove', event => { if (moving?.id !== event.pointerId) return; panel.style.left = `${moving.left + event.clientX - moving.x}px`; panel.style.top = `${moving.top + event.clientY - moving.y}px`; clampPanel(); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on($('.head'), type, () => { moving = null; });
+  on(panel, 'pointerdown', event => { const r = panel.getBoundingClientRect(); if (event.clientX > r.right - 22 && event.clientY > r.bottom - 22) manualPosition = true; });
+  on($('.head'), 'keydown', event => {
+    if (event.target !== $('.head') || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+    event.preventDefault(); manualPosition = true; const r = panel.getBoundingClientRect(), step = event.shiftKey ? 40 : 10;
+    const dx = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0, dy = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
+    if (event.altKey) { panel.style.width = `${Math.max(Math.min(340,innerWidth-24),r.width+dx)}px`; panel.style.height = `${Math.max(Math.min(320,innerHeight-32),r.height+dy)}px`; }
+    else { panel.style.left = `${r.left+dx}px`; panel.style.top = `${r.top+dy}px`; } clampPanel();
+  });
+  const panelResize = new ResizeObserver(() => { if (!panel.hidden) { clampPanel(); schedulePosition(); } }); panelResize.observe(panel);
   on($('.regenerate'), 'click', event => { if (event.isTrusted) generate(); });
   on($('.cancel'), 'click', () => { cancel(); ready = false; showStatus('已取消，原始草稿未改变。'); updateButtons(); });
   for (const field of [$('.scene'), $('.strength')]) on(field, 'change', () => { cancel(); ready = false; showStatus('选项已更新，请点击“重新增强”。'); updateButtons(); });
+  on($('.mode'), 'change', () => { cancel(); ready = false; if ($('.mode').value === 'reply') $('.reply-source').value = read(editor); syncMode(); showStatus('模式已切换，请点击“重新增强”。'); updateButtons(); schedulePosition(); });
+  on($('.reply-source'), 'input', () => { cancel(); ready = false; showStatus('答复已修改，请重新增强。'); updateButtons(); });
+  for (const field of [$('.include-attachments'), $('.attachment-files')]) on(field, 'change', () => { cancel(); ready = false; $('.attachment-summary').textContent = '附件选项已更新，请重新增强。'; showStatus('请点击“重新增强”，将按新选择读取附件。'); updateButtons(); });
   on(preview, 'input', updateButtons);
   on($('.apply'), 'click', async event => {
     if (!event.isTrusted || $('.apply').disabled) return;
@@ -240,7 +361,7 @@
   for (const type of ['keydown', 'keyup', 'input', 'beforeinput']) on(root, type, event => { event.stopPropagation(); if (type === 'keydown' && event.key === 'Escape') close(); });
   on(document, 'focusin', () => { if (!writing) discover(); });
   on(document, 'input', event => { if (!writing && editor && (event.target === editor || editor.contains(event.target))) stale(); });
-  on(document, 'keydown', event => { if (event.isTrusted && event.ctrlKey && event.shiftKey && event.code === 'KeyE' && !event.isComposing && editor && (event.target === editor || editor.contains(event.target))) { event.preventDefault(); event.stopPropagation(); open(); } });
+  on(document, 'keydown', event => { if (event.isTrusted && event.ctrlKey && event.shiftKey && ['KeyE','KeyQ'].includes(event.code) && !event.isComposing && editor && (event.target === editor || editor.contains(event.target))) { event.preventDefault(); event.stopPropagation(); open(event.code === 'KeyQ'); } }, { capture: true });
   on(window, 'resize', schedulePosition);
   on(document, 'scroll', schedulePosition, { capture: true, passive: true });
   const observer = new MutationObserver(() => { if (!discoveryTimer) discoveryTimer = setTimeout(() => { discoveryTimer = null; discover(); }, 160); });
@@ -255,14 +376,15 @@
       else if (typeof message.result?.text === 'string' && message.result.text.trim() && message.result.text.length <= 40000) {
         preview.value = message.result.text; ready = true;
         if (!matches(snapshot)) showStatus('草稿或聊天已变化。请重新增强后再替换。', true);
-        else if (hasSpecialContent(snapshot.editor)) showStatus('草稿含引用或特殊格式。请复制增强稿后手动粘贴，保留原有内容。');
+        else if (hasSpecialContent(snapshot.editor)) showStatus('增强已完成；请查看下方无法替换的具体原因。');
         else showStatus('请检查增强稿，可继续编辑，再替换到输入框。');
       } else { ready = false; showStatus('模型没有返回有效内容，请重试。', true); }
       updateButtons(); schedulePosition();
     },
-    status() { return { version: VERSION, editorFound: !!editor?.isConnected, buttonVisible: triggerHost.isConnected && !triggerHost.hidden && triggerHost.style.visibility !== 'hidden', panelOpen: !panel.hidden, pending: !!pending }; },
+    failPending(error) { if (pending) this.deliver({ requestId: pending, error }); },
+    status() { return { version: VERSION, editorFound: !!editor?.isConnected, buttonVisible: triggerHost.isConnected && !triggerHost.hidden && triggerHost.style.visibility !== 'hidden', panelOpen: !panel.hidden, pending: !!pending, replacementBlockReason: panel.hidden ? null : replacementReason() }; },
     destroy() {
-      destroyed = true; cancel(); observer.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
+      destroyed = true; cancel(); observer.disconnect(); panelResize.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
       for (const dispose of disposers) dispose(); host.remove(); triggerHost.remove(); snapshot = previous = null; delete globalThis[KEY];
     }
   };

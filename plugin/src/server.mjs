@@ -1,23 +1,30 @@
 import { loadConfig, resolveConfigPath } from './config.mjs';
 import { enhanceWithApi, validateInput } from './api.js';
+import { validateAttachments } from './attachments.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const SCENES = ['auto', 'general', 'writing', 'coding', 'learning', 'analysis'];
 const STRENGTHS = ['concise', 'balanced', 'detailed'];
-const MAX_FRAME_BYTES = 256 * 1024;
+const MAX_FRAME_BYTES = 18 * 1024 * 1024;
 const TOOLS = [
   {
     name: 'enhance_prompt',
     title: '增强提示词',
-    description: 'Only when the user asks to improve a prompt: send the explicitly selected prompt text to the configured model API and return a rewritten prompt. Does not execute the prompt, read files, or edit the Codex composer. Never include secrets or unrelated conversation history.',
+    description: 'Only when the user asks to improve a prompt: send their selected text and explicitly authorized attachment content to the configured model API. Returns a rewritten prompt; does not execute it, fetch paths/URLs, or edit the Codex composer. Report unreadable attachments as gaps. Never include secrets or unrelated history.',
     inputSchema: {
       type: 'object',
       properties: {
         text: { type: 'string', minLength: 1, maxLength: 20000, description: 'The exact user-selected prompt to improve.' },
         scene: { type: 'string', enum: SCENES, default: 'auto' },
-        strength: { type: 'string', enum: STRENGTHS, default: 'balanced' }
+        strength: { type: 'string', enum: STRENGTHS, default: 'balanced' },
+        mode: { type: 'string', enum: ['enhance', 'reply'], default: 'enhance', description: 'reply minimally clarifies an answer to an assistant question, without adding facts or making decisions.' },
+        attachments: { type: 'array', maxItems: 8, description: 'Only user-designated attachment content, never arbitrary paths or URLs.', items: { oneOf: [
+          { type: 'object', properties: { name: { type: 'string', maxLength: 200 }, type: { const: 'image' }, dataUrl: { type: 'string', maxLength: 5600000 } }, required: ['name', 'type', 'dataUrl'], additionalProperties: false },
+          { type: 'object', properties: { name: { type: 'string', maxLength: 200 }, type: { const: 'text' }, text: { type: 'string', maxLength: 60000 } }, required: ['name', 'type', 'text'], additionalProperties: false },
+          { type: 'object', properties: { name: { type: 'string', maxLength: 200 }, type: { const: 'unavailable' }, reason: { type: 'string', maxLength: 400 } }, required: ['name', 'type', 'reason'], additionalProperties: false }
+        ] } }
       },
       required: ['text'], additionalProperties: false
     },
@@ -83,9 +90,9 @@ export function createRpcHandler({ loadConfigImpl = loadConfig, enhanceImpl = en
           }
         }
         if (params.name !== 'enhance_prompt') return rpcError(-32602, 'Unknown tool.');
-        if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).some(key => !['text', 'scene', 'strength'].includes(key)) ||
+        if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).some(key => !['text', 'scene', 'strength', 'attachments', 'mode'].includes(key)) || (args.mode !== undefined && !['enhance', 'reply'].includes(args.mode)) ||
           (args.scene !== undefined && !SCENES.includes(args.scene)) || (args.strength !== undefined && !STRENGTHS.includes(args.strength))) return rpcError(-32602, 'Invalid enhancement arguments.');
-        try { validateInput(args.text); } catch (error) { return response({ result: failure(error.message) }); }
+        try { validateInput(args.text); validateAttachments(args.attachments); } catch (error) { return response({ result: failure(error.message) }); }
         if (pending.has(request.id)) return rpcError(-32600, 'Request id already in use.');
         if (pending.size >= 4) return response({ result: failure('同时进行的增强请求过多，请等待或取消已有请求。') });
         const controller = new AbortController();
@@ -93,7 +100,7 @@ export function createRpcHandler({ loadConfigImpl = loadConfig, enhanceImpl = en
         try {
           const settings = await loadConfigImpl();
           if (controller.signal.aborted) return response({ result: failure('已取消增强。') });
-          const enhanced = await enhanceImpl({ text: args.text, scene: args.scene || 'auto', strength: args.strength || 'balanced', settings, signal: controller.signal });
+          const enhanced = await enhanceImpl({ text: args.text, scene: args.scene || 'auto', strength: args.strength || 'balanced', ...(args.mode !== undefined ? { mode: args.mode } : {}), ...(args.attachments !== undefined ? { attachments: validateAttachments(args.attachments) } : {}), settings, signal: controller.signal });
           if (controller.signal.aborted) return response({ result: failure('已取消增强。') });
           return response({ result: { ...result(enhanced.text), structuredContent: enhanced } });
         } catch (error) {

@@ -3,8 +3,8 @@ param([string]$InstallRoot, [switch]$NoShortcuts)
 $ErrorActionPreference = 'Stop'
 $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (-not $InstallRoot) {
-    if (Test-Path -LiteralPath 'E:\CodexTools') { $InstallRoot = 'E:\CodexTools\Apps\PromptSpark\desktop-0.2.1' }
-    else { $InstallRoot = Join-Path $env:LOCALAPPDATA 'PromptSpark\desktop-0.2.1' }
+    if (Test-Path -LiteralPath 'E:\CodexTools') { $InstallRoot = 'E:\CodexTools\Apps\PromptSpark\desktop-0.3.0' }
+    else { $InstallRoot = Join-Path $env:LOCALAPPDATA 'PromptSpark\desktop-0.3.0' }
 }
 $InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
 if ($InstallRoot -eq [IO.Path]::GetPathRoot($InstallRoot) -or $InstallRoot -match '["\r\n]') { throw 'Choose a dedicated installation folder.' }

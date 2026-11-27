@@ -2,7 +2,7 @@
 
 An API-powered Codex plugin with an optional Windows companion: **sparkle button → preview → replace draft → undo**. It never submits the prompt automatically.
 
-v0.2.1 fixes overlapping controls while Codex is generating. The neutral, thin-line button now reserves space beside both Send and Stop, follows native sizing and the app theme, and never uses a floating coordinate fallback over settings.
+v0.3.0 adds current-composer image/text attachments, a minimal quick-reply mode, draggable/resizable previews, and persistent explanations when replacement is disabled. The neutral toolbar button still reserves space beside Send and Stop.
 
 [中文](README.md) · [Releases](https://github.com/Yangls24/prompt-spark/releases/latest) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
@@ -30,9 +30,15 @@ Reuse your existing Prompt Spark API settings. Quit Codex normally once, then re
 
 Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the composer. Review and edit the preview, replace the draft, and undo if needed. Concurrent edits, chat switches, and editor replacement invalidate old previews. Undo refuses to overwrite later user changes.
 
-Automatic replacement initially supports ordinary text. Inline references and special formatting use preview/copy mode to preserve their structure. Sibling attachments remain attached; their contents are not read or uploaded.
+Replacement supports ordinary text and inline text marks. Inline references, images and structured blocks remain protected; a persistent reason explains copy-only cases. Sibling attachments remain attached.
 
-Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.2.1`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.2.1`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
+Current composer image previews and available File objects are included by default when opening enhancement. Uncheck the attachment option for text only. Supported: PNG/JPEG/WebP/GIF and UTF-8 plain text; up to 8 items, 4 MiB per image/file, 60,000 characters per text, 12 MiB combined. PDF/Word, inaccessible files, unloaded/remote images are explicit gaps; use the panel file picker to provide supported content. No arbitrary paths, URLs, other chats or conversation history are fetched. The configured model/service must support vision; rejected image requests are not silently retried without attachments.
+
+Choose **快速优化答复** or focus the input and press **Ctrl+Shift+Q** for minimal reply editing. Native question reply fields automatically select this mode. Instructions preserve choices, intent and uncertainty without inventing details. Review the result before applying; replies are never auto-submitted.
+
+Drag the title bar to move the panel; drag its bottom-right corner to resize. Focus its title bar and use arrows to move, Alt+arrows to resize, Shift for larger steps. Double-click the title bar or click **复位** to reset. Geometry stays inside the viewport and is held only in page memory.
+
+Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.3.0`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.3.0`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
 
 The companion injects UI through verified local-loopback CDP without modifying the Codex app bundle. This is an unofficial desktop integration and can require adaptation after app updates. CDP is a powerful local debugging connection, not an authenticated plugin UI API. Stopping the companion does not close an already-open app debugging port; quit Codex and reopen its original shortcut to leave companion mode completely.
 
@@ -77,9 +83,9 @@ ProseMirror is a development dependency for real controlled-editor checks. Brows
 
 Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-API round trips, preview, controlled ProseMirror replacement, undo, concurrent edits, navigation, cancellation, attachments, and cleanup. PowerShell scripts were checked with Windows PowerShell 5.1. A real API smoke request using the existing local configuration also succeeded, without logging credentials or the full response.
 
-**Native-app acceptance is separate:** 32 unit/integration tests and 17 browser checks passed. Actual attachment, native control sizing, and zero overlap during generation were also verified in Windows Codex. Layout inspection did not read or modify the actual draft; live draft replacement/undo remains a separate acceptance check.
+**Native-app acceptance is separate:** see [v0.3.0 verification](docs/v0.3.0-verification.md) for automated checks, synthetic API smoke tests and remaining live-app acceptance limits. Tests never edit or submit the user's real draft.
 
-Build output: `dist/prompt-spark-v0.2.1.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
+Build output: `dist/prompt-spark-v0.3.0.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
 
 Desktop integration research referenced [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) and [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer). Connector and UI code here were independently implemented.
 
