@@ -26,7 +26,7 @@ codex plugin add prompt-spark@prompt-spark-marketplace
 
 Restart the Codex client if the installation is not yet visible. Plugin availability and UI depend on the client version; older versions without plugin support need an upgrade.
 
-Local marketplace registration, installation, and plugin listing were verified in an isolated `CODEX_HOME` on Windows with Codex `0.171.0-alpha.13.2`. The plugin was enabled at version `0.1.0`. This used the local source marketplace and did not change the regular Codex configuration.
+Both local and GitHub remote marketplace installation were verified in isolated `CODEX_HOME` directories on Windows with Codex `0.171.0-alpha.13.2`. The plugin was enabled at version `0.1.0`. The Codex app-server started the MCP service and discovered `enhance_prompt` and `get_status` without tool-loading errors. The regular Codex configuration was not changed.
 
 ## Configure a model API
 
@@ -99,7 +99,7 @@ plugin/scripts/configure.mjs      Local configuration utility
 tests/                            Automated tests
 ```
 
-Tests use mocked API responses to verify request construction and error handling. **No real API key was supplied, so an end-to-end call to a real model service has not been verified.** Compatible providers may differ in model names, parameters, and response formats.
+All 26 automated tests passed, including a real MCP subprocess round trip to a local simulated API, cancellation, timeouts, configuration, and credential isolation. [GitHub CI](https://github.com/Yangls24/prompt-spark/actions) runs the checks and builds the package. **No real API key was supplied, so an end-to-end call to a real model service has not been verified.** Compatible providers may differ in model names, parameters, and response formats.
 
 ## Interface basis and limitations
 

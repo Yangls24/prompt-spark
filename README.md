@@ -27,7 +27,7 @@ codex plugin add prompt-spark@prompt-spark-marketplace
 
 若当前 Codex 客户端尚未显示安装结果，请重启客户端后检查插件。插件功能和入口受所用 Codex 版本影响；不支持插件的旧版本需先升级。
 
-已在 Windows / Codex `0.171.0-alpha.13.2` 的隔离 `CODEX_HOME` 中完成本地市场添加、插件安装和列表核验，插件状态为启用、版本为 `0.1.0`。此验证使用本地源码市场，未改动日常 Codex 配置。
+已在 Windows / Codex `0.171.0-alpha.13.2` 的隔离 `CODEX_HOME` 中验证本地及 GitHub 远程市场安装，插件状态为启用、版本为 `0.1.0`。Codex app-server 实际启动了 MCP 服务，发现 `enhance_prompt` 和 `get_status`，工具加载无错误。验证未改动日常 Codex 配置。
 
 ## 配置模型 API
 
@@ -102,7 +102,7 @@ plugin/scripts/configure.mjs      本机配置工具
 tests/                            自动化测试
 ```
 
-测试使用模拟 API 响应，验证请求构造、错误处理等行为。**未提供真实 API Key，因此尚未完成真实模型服务的端到端调用验证。** 不同兼容服务对模型名、参数和响应格式的支持可能不同。
+26 项自动化测试已通过，包括真实子进程的 MCP → 本机模拟 API 完整调用、取消、超时、配置和密钥隔离；[GitHub CI](https://github.com/Yangls24/prompt-spark/actions) 也会运行测试和打包。**未提供真实 API Key，因此尚未完成真实模型服务的端到端调用验证。** 不同兼容服务对模型名、参数和响应格式的支持可能不同。
 
 ## 接口依据与限制
 
