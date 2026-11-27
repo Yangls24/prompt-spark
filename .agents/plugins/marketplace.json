@@ -1,0 +1,10 @@
+{
+  "name": "prompt-spark-marketplace",
+  "interface": { "displayName": "Prompt Spark" },
+  "plugins": [{
+    "name": "prompt-spark",
+    "source": { "source": "local", "path": "./plugin" },
+    "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+    "category": "Productivity"
+  }]
+}

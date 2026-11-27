@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "prompt_spark": {
+      "command": "node",
+      "args": ["src/server.mjs"],
+      "cwd": "./",
+      "env_vars": ["PROMPT_SPARK_API_KEY", "PROMPT_SPARK_BASE_URL", "PROMPT_SPARK_MODEL", "PROMPT_SPARK_CONFIG", "APPDATA", "XDG_CONFIG_HOME", "WINDIR"],
+      "startup_timeout_sec": 15,
+      "tool_timeout_sec": 40
+    }
+  }
+}

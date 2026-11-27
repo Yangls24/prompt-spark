@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prompt Spark · 增强提示词"
+  short_description: "用自己的模型 API 增强指定提示词，返回可复制重用的增强稿"
+  default_prompt: "请使用 $enhance-prompt，通过 Prompt Spark API 增强我接下来提供的提示词。"

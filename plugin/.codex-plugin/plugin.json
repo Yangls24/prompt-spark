@@ -1,0 +1,26 @@
+{
+  "name": "prompt-spark",
+  "version": "0.1.0",
+  "description": "通过你自己的模型 API 增强提示词，保留原意，只改写，不执行。",
+  "author": { "name": "Yangls24", "url": "https://github.com/Yangls24" },
+  "repository": "https://github.com/Yangls24/prompt-spark",
+  "homepage": "https://github.com/Yangls24/prompt-spark",
+  "license": "MIT",
+  "keywords": ["prompt", "enhancement", "codex", "api", "提示词"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Prompt Spark · 提示词增强",
+    "shortDescription": "用自己的模型 API，让提示词更清楚",
+    "longDescription": "在 Codex 中调用 enhance-prompt 技能，使用你配置的 OpenAI 兼容模型 API 改写提示词。仅返回增强稿，不执行原需求；当前不直接修改未发送的输入框草稿。",
+    "developerName": "Yangls24",
+    "category": "Productivity",
+    "capabilities": ["Interactive"],
+    "websiteURL": "https://github.com/Yangls24/prompt-spark",
+    "privacyPolicyURL": "https://github.com/Yangls24/prompt-spark/blob/main/PRIVACY.md",
+    "defaultPrompt": ["增强这段提示词，保留原意，只返回增强稿：", "把我的粗略想法整理成清楚的提示词："],
+    "composerIcon": "./assets/spark.svg",
+    "logo": "./assets/logo.svg",
+    "brandColor": "#859565"
+  }
+}
