@@ -3,7 +3,7 @@ import { enhanceWithApi, validateInput } from './api.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const SCENES = ['auto', 'general', 'writing', 'coding', 'learning', 'analysis'];
 const STRENGTHS = ['concise', 'balanced', 'detailed'];
 const MAX_FRAME_BYTES = 256 * 1024;

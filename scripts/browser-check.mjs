@@ -63,6 +63,25 @@ try {
     await button.waitFor(); assert.equal(await page.locator('#prompt-spark-desktop-button').count(), 1); assert.equal(await page.locator('[data-attachment]').count(), 1);
     assert.equal(await button.evaluate(el => el.getRootNode().host.parentElement.className), 'toolbar');
   });
+  await check('Stop action and model controls reserve separate toolbar space at narrow widths', async () => {
+    await page.locator('.toolbar').evaluate(toolbar => { const action = toolbar.querySelector('button'); action.type = 'button'; action.setAttribute('aria-label', '停止'); const model = document.createElement('button'); model.type = 'button'; model.className = 'model-control'; model.textContent = '6.1 Sol 高'; model.style.cssText = 'width:100px;flex-shrink:0;font-size:12px'; toolbar.insertBefore(model, toolbar.firstChild); });
+    for (const width of [1180, 500, 390]) {
+      await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(250);
+      const own = await button.boundingBox(); assert.ok(own, 'Star remains visible during generation');
+      for (const native of await page.locator('.toolbar > button').all()) {
+        const other = await native.boundingBox(); assert.ok(own.x + own.width <= other.x + .5 || other.x + other.width <= own.x + .5 || own.y + own.height <= other.y + .5 || other.y + other.height <= own.y + .5, 'Star must not cover a native control');
+      }
+    }
+    await page.setViewportSize({ width: 1180, height: 900 });
+    await page.locator('.model-control').evaluate(el => el.remove());
+    await page.locator('.toolbar > button').evaluate(el => { el.type = 'submit'; el.setAttribute('aria-label', '发送消息'); });
+  });
+  await check('missing primary action hides the star instead of floating over settings', async () => {
+    await page.locator('.toolbar > button').evaluate(el => { el.type = 'button'; el.setAttribute('aria-label', '其他设置'); });
+    await page.waitForTimeout(1100); assert.equal(await button.isVisible(), false);
+    await page.locator('.toolbar > button').evaluate(el => { el.type = 'submit'; el.setAttribute('aria-label', '发送消息'); });
+    await button.waitFor();
+  });
   await check('real CDP binding calls API with only current draft and previews without sending', async () => {
     await open(); assert.equal(await preview.inputValue(), enhanced); assert.equal(await draft(), original);
     assert.equal(requests[0].messages.find(m => m.role === 'user').content, original); assert.equal(await page.evaluate(() => window.submitted), 0);

@@ -8,7 +8,7 @@ import { CdpClient, isCodexTarget, listTargets } from './cdp.mjs';
 import { enhanceWithApi, validateInput } from '../plugin/src/api.js';
 import { loadConfig, resolveConfigPath } from '../plugin/src/config.mjs';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 const BINDING = '__promptSparkDesktopRequest';
 const STATE = '__PROMPT_SPARK_DESKTOP__';
 const SCENES = new Set(['auto', 'general', 'writing', 'coding', 'learning', 'analysis']);

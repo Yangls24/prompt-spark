@@ -2,11 +2,15 @@
 
 An API-powered Codex plugin with an optional Windows companion: **sparkle button → preview → replace draft → undo**. It never submits the prompt automatically.
 
+v0.2.1 fixes overlapping controls while Codex is generating. The neutral, thin-line button now reserves space beside both Send and Stop, follows native sizing and the app theme, and never uses a floating coordinate fallback over settings.
+
 [中文](README.md) · [Releases](https://github.com/Yangls24/prompt-spark/releases/latest) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
 ![Companion UI in a standalone ProseMirror compatibility test](docs/desktop-preview.png)
 
 This screenshot is from an isolated test editor, not a live Codex chat. The same injected UI and draft adapter run in both environments.
+
+![Verified native Windows Codex toolbar with separate model, sparkle, and Stop controls](docs/button-native-dark.png)
 
 ## Windows companion
 
@@ -28,7 +32,7 @@ Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the
 
 Automatic replacement initially supports ordinary text. Inline references and special formatting use preview/copy mode to preserve their structure. Sibling attachments remain attached; their contents are not read or uploaded.
 
-Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.2.0`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.2.0`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
+Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.2.1`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.2.1`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
 
 The companion injects UI through verified local-loopback CDP without modifying the Codex app bundle. This is an unofficial desktop integration and can require adaptation after app updates. CDP is a powerful local debugging connection, not an authenticated plugin UI API. Stopping the companion does not close an already-open app debugging port; quit Codex and reopen its original shortcut to leave companion mode completely.
 
@@ -73,9 +77,9 @@ ProseMirror is a development dependency for real controlled-editor checks. Brows
 
 Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-API round trips, preview, controlled ProseMirror replacement, undo, concurrent edits, navigation, cancellation, attachments, and cleanup. PowerShell scripts were checked with Windows PowerShell 5.1. A real API smoke request using the existing local configuration also succeeded, without logging credentials or the full response.
 
-**Actual Codex acceptance remains a separate check:** the active desktop session lacked a debug port and was preserved instead of forcibly restarted. First attachment and draft replacement in that app version must be verified after starting companion mode. The test fixture is not presented as a completed native-app acceptance test.
+**Native-app acceptance is separate:** 32 unit/integration tests and 17 browser checks passed. Actual attachment, native control sizing, and zero overlap during generation were also verified in Windows Codex. Layout inspection did not read or modify the actual draft; live draft replacement/undo remains a separate acceptance check.
 
-Build output: `dist/prompt-spark-v0.2.0.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
+Build output: `dist/prompt-spark-v0.2.1.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
 
 Desktop integration research referenced [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) and [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer). Connector and UI code here were independently implemented.
 

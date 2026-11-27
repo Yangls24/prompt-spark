@@ -2,13 +2,15 @@
 
 在 Codex 聊天输入区加入星光按钮：**增强提示词 → 预览 → 替换草稿 → 撤销**。使用你自己的模型 API，不自动发送消息。
 
-v0.2.0 提供 **Codex 插件 + Windows 桌面辅助程序**。插件保留 `$enhance-prompt` 调用方式；桌面辅助程序负责按钮和草稿操作，通过本机 CDP 运行时连接实现，不修改 Codex 安装包。
+v0.2.1 提供 **Codex 插件 + Windows 桌面辅助程序**，修复生成回复时按钮与模型设置重叠的问题。插件保留 `$enhance-prompt` 调用方式；桌面辅助程序负责按钮和草稿操作，通过本机 CDP 运行时连接实现，不修改 Codex 安装包。
 
 [English](README.en.md) · [下载](https://github.com/Yangls24/prompt-spark/releases/latest) · [隐私说明](PRIVACY.md) · [MIT License](LICENSE)
 
 ![独立 ProseMirror 兼容性测试窗口中的星光按钮和增强预览](docs/desktop-preview.png)
 
-上图来自独立测试窗口，不是真实聊天截图。它展示同一套按钮、预览和写回代码；当前 Codex 的实际布局仍需在辅助模式启动后检查。
+上图来自独立测试窗口，不是真实聊天截图。下图为 Windows Codex 当前版本的真实工具栏局部：按钮跟随原生尺寸，正常参与布局，并采用中性灰细线图标。
+
+![真实 Windows Codex 工具栏：模型设置、星光和停止按钮各自占位](docs/button-native-dark.png)
 
 ## Windows：启用星光按钮
 
@@ -27,7 +29,7 @@ v0.2.0 提供 **Codex 插件 + Windows 桌面辅助程序**。插件保留 `$enh
 
 关闭窗口若只将应用收进系统托盘，需要使用应用的“退出”，然后重新启动。后续使用星光功能时，从 **Prompt Spark - Codex** 入口打开即可。
 
-安装路径优先为 `E:\CodexTools\Apps\PromptSpark\desktop-0.2.0`；没有该工具目录时使用 `%LOCALAPPDATA%\PromptSpark\desktop-0.2.0`。可用 `-InstallRoot "D:\Tools\PromptSpark"` 指定其他路径。
+安装路径优先为 `E:\CodexTools\Apps\PromptSpark\desktop-0.2.1`；没有该工具目录时使用 `%LOCALAPPDATA%\PromptSpark\desktop-0.2.1`。可用 `-InstallRoot "D:\Tools\PromptSpark"` 指定其他路径。
 
 ### 使用与停止
 
@@ -37,6 +39,7 @@ v0.2.0 提供 **Codex 插件 + Windows 桌面辅助程序**。插件保留 `$enh
 - **首版自动替换针对普通文字。** 含内嵌文件引用、代码块或其他特殊格式时，只提供增强预览与复制，避免破坏引用或格式。
 - 打开桌面 **Prompt Spark - Stop** 可移除按钮并停止辅助程序。它不结束 Codex；若要同时关闭本机调试端口，请正常退出 Codex，再从原来的官方入口打开。
 - 可在源码目录执行 `npm run desktop:status` 查看辅助连接状态。
+- 星光同时识别“发送”和“停止”状态，在原工具栏中独立占位。找不到安全位置时隐藏按钮，保留快捷键，避免按坐标悬浮遮挡设置；配色跟随应用实际主题。
 
 CDP 是本机调试能力，不是官方插件 UI 扩展接口。本项目只连接已核验进程的回环地址，不额外开放模型 API 服务；同机其他进程仍可能访问该调试端口。Codex 更新改变页面结构后可能需要适配。
 
@@ -91,9 +94,9 @@ npm run build
 
 测试覆盖原有 API/MCP/配置边界，以及真实 CDP → 本机模拟 API → ProseMirror 预览、写回、撤销、并发输入、切换聊天、取消、错误、附件保留和停止清理。安装脚本通过 Windows PowerShell 5.1 检查。另完成一次已有配置的真实模型 API 冒烟调用，未记录密钥或完整响应。
 
-**验证边界：自动化编辑器测试与真实 Codex 是分开的。** 开发时正在使用的 Codex 没有开启调试端口，为保留当前任务未强制重启，因此该客户端的首次按钮挂接与写回仍需在辅助模式启动后验证。不会把测试窗口当成真实客户端验收。
+**验证边界：自动化编辑器测试与真实 Codex 是分开的。** 已通过 32 项单元／集成测试、17 项浏览器流程测试，并在真实 Windows Codex 中验证按钮挂接、原生尺寸与停止状态下零重叠。实际聊天草稿未因布局检查而读取或改写；真实客户端的写回与撤销仍须单独验收。
 
-构建输出 `dist/prompt-spark-v0.2.0.zip`，包含插件、桌面辅助程序、安装脚本、源码和文档，不包含密钥、用户配置或 node_modules。
+构建输出 `dist/prompt-spark-v0.2.1.zip`，包含插件、桌面辅助程序、安装脚本、源码和文档，不包含密钥、用户配置或 node_modules。
 
 ```text
 .agents/plugins/marketplace.json   Codex 插件市场入口

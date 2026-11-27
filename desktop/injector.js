@@ -1,16 +1,20 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.2.0';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.2.1';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
-  const spark = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z" fill="currentColor"/></svg>';
+  const spark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.75 4.5c.15-.45.78-.45.93 0l1.67 4.8 4.8 1.67c.45.16.45.79 0 .94l-4.8 1.67-1.67 4.8c-.15.45-.78.45-.93 0l-1.67-4.8-4.8-1.67c-.45-.15-.45-.78 0-.94l4.8-1.67Z"/><path d="M18.75 3.75v3.5M17 5.5h3.5"/></svg>';
   const composerSelector = '[data-testid="composer"],.composer-surface-chrome,[class*="ComposerLayoutRoot"],[data-composer-placement="thread"],[data-thread-find-composer],[data-prompt-spark-composer]';
   const style = `
-:host{all:initial;font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#30322b;color-scheme:light dark}*{box-sizing:border-box}button,textarea,select{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.4;cursor:default}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #8c9b6b;outline-offset:3px}[hidden]{display:none!important}svg{width:22px;height:22px;display:block}
-.star{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#353b2d;background:#eef0e7;position:relative;border:1px solid #dfe3d4;transition:background .15s}.star:hover{background:#dfe7cf}.star:hover:after{content:'增强提示词';position:absolute;bottom:42px;padding:5px 9px;background:#30382a;color:#fff;font-size:11px;white-space:nowrap;border-radius:7px;pointer-events:none}
-.panel{position:fixed;pointer-events:auto;z-index:2147483646;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:auto;padding:21px;border:1px solid #dfe2d3;border-radius:18px;background:#fafbf6;color:#30362a;box-shadow:0 16px 70px #17200d29;letter-spacing:normal;text-align:left}.head{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:#e6ebd9}.head h2{font-size:16px;font-weight:650;flex:1;margin:0}.close{width:28px;height:28px;border-radius:7px;font-size:22px;background:none;color:#7b826e}.sub{margin:4px 0 18px 41px;font-size:11px;color:#859074}.row{display:flex;gap:10px;margin-bottom:16px}.field{flex:1;font-size:10px;color:#7f8a6f}.field select{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid #dce2ce;border-radius:9px;color:#465139;background:#fff;font-size:12px}.label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#7e8a6f;margin-bottom:6px}.badge{border-radius:12px;background:#edf1e2;color:#70804e;padding:1px 7px;font-size:9px}.original{max-height:74px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:10px 12px;border-radius:9px;border:1px solid #e2e7d6;background:#f1f4e9;color:#717e5f;font-size:11px}.preview{width:100%;min-height:172px;max-height:34vh;display:block;resize:vertical;padding:12px;border:1px solid #d8e0c8;border-radius:10px;background:#fff;color:#3d4930;line-height:1.8;font-size:12px}.status{font-size:10px;line-height:1.7;color:#7e8b6c;min-height:34px;margin:10px 0}.status.error{color:#ad4d3b}.actions{display:flex;gap:8px}.btn{border-radius:8px;padding:10px 12px;font-size:11px;background:#edf1e4;color:#606e4b;white-space:nowrap}.primary{flex:1;background:#35452b;color:#fff}.primary:hover{background:#4a5e39}.footer{display:flex;justify-content:space-between;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid #e2e8d8;color:#98a187;font-size:9px}.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid #dfe5d1;border-radius:11px;background:#fafbf6;color:#626f50;box-shadow:0 6px 30px #0002;font-size:11px}.link{background:none;color:#728552;padding:2px;font-size:11px}.trigger-fallback{position:fixed;z-index:2147483645;pointer-events:auto}
-@media(prefers-color-scheme:dark){.panel,.toast{background:#22271e;border-color:#48523c;color:#e2ead8}.star{background:#303b27;border-color:#536046;color:#d4e0c2}.star:hover{background:#455535}.mark,.badge{background:#36452b;color:#bbd09d}.field select,.preview{background:#171d12;border-color:#4a593a;color:#d6e2c7}.original,.btn{background:#2e3925;border-color:#46563a;color:#b3c59c}.primary{background:#b6cb95;color:#253718}.primary:hover{background:#cedeaf}.sub,.status,.field,.label{color:#98ab82}.footer{border-color:#3c4931}.status.error{color:#ffa48c}.link{color:#b4ca94}}
+:host{all:initial;font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;--surface:#fff;--surface-soft:#f5f5f5;--ink:#292929;--muted:#777;--line:#e5e5e5;--hover:rgba(0,0,0,.055);--pressed:rgba(0,0,0,.09);--primary:#242424;--on-primary:#fff;color:var(--ink);color-scheme:light}
+:host([data-theme=dark]){--surface:#292929;--surface-soft:#323232;--ink:#e7e7e7;--muted:#a0a0a0;--line:#414141;--hover:rgba(255,255,255,.075);--pressed:rgba(255,255,255,.12);--primary:#e5e5e5;--on-primary:#242424;color-scheme:dark}
+*{box-sizing:border-box}button,textarea,select{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.4;cursor:default}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #8b8b8b;outline-offset:3px}[hidden]{display:none!important}svg{width:20px;height:20px;display:block}
+.star{display:grid;place-items:center;width:var(--spark-control-size,28px);height:var(--spark-control-size,28px);padding:0;border-radius:50%;color:var(--spark-toolbar-ink,var(--muted));background:transparent;position:relative;border:1px solid transparent;transition:background .14s,color .14s,box-shadow .14s}
+.star svg{width:18px;height:18px;pointer-events:none}.star:hover,.star[aria-expanded=true]{color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 4%,transparent)}.star:active{background:var(--pressed)}
+.star:is(:hover,:focus-visible):after{content:'增强提示词';position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:5px 9px;background:#303030;border:1px solid #454545;color:#f5f5f5;font-size:11px;font-weight:500;line-height:1.5;white-space:nowrap;border-radius:7px;box-shadow:0 3px 10px #0002;pointer-events:none}
+.panel{position:fixed;pointer-events:auto;z-index:2147483646;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:auto;padding:21px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 16px 65px #0002;letter-spacing:normal;text-align:left}
+.head{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;font-weight:650;flex:1;margin:0}.close{width:28px;height:28px;border-radius:7px;font-size:22px;background:none;color:var(--muted)}.close:hover{background:var(--hover)}.sub{margin:4px 0 18px 41px;font-size:11px;color:var(--muted)}.row{display:flex;gap:10px;margin-bottom:16px}.field{flex:1;font-size:10px;color:var(--muted)}.field select{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface);font-size:12px}.label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px}.badge{border-radius:12px;background:var(--surface-soft);color:var(--muted);padding:1px 7px;font-size:9px}.original{max-height:74px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);font-size:11px}.preview{width:100%;min-height:172px;max-height:34vh;display:block;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);line-height:1.8;font-size:12px}.status{font-size:10px;line-height:1.7;color:var(--muted);min-height:34px;margin:10px 0}.status.error{color:#c55a47}.actions{display:flex;gap:8px}.btn{border-radius:8px;padding:10px 12px;font-size:11px;background:var(--surface-soft);color:var(--ink);white-space:nowrap}.btn:hover{filter:brightness(.96)}.primary{flex:1;background:var(--primary);color:var(--on-primary)}.footer{display:flex;justify-content:space-between;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 6px 30px #0002;font-size:11px}.link{background:none;color:var(--ink);padding:2px;font-size:11px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
   const host = document.createElement('div'); host.id = 'prompt-spark-desktop-panel';
@@ -26,12 +30,12 @@
   const $ = selector => root.querySelector(selector);
   const panel = $('.panel'), preview = $('.preview');
   const triggerHost = document.createElement('span'); triggerHost.id = 'prompt-spark-desktop-button';
-  triggerHost.style.cssText = 'display:inline-flex;flex:0 0 auto;align-items:center;align-self:center;vertical-align:middle;margin:0 5px;position:relative;z-index:10';
+  triggerHost.style.cssText = 'display:none;flex:0 0 auto;align-items:center;align-self:center;vertical-align:middle;margin:0 4px 0 0;position:relative;z-index:10';
   const triggerRoot = triggerHost.attachShadow({ mode: 'open' });
   triggerRoot.innerHTML = `<style>${style}</style><button type="button" class="star" aria-label="增强提示词" aria-expanded="false">${spark}</button>`;
   const trigger = triggerRoot.querySelector('button');
   let editor = null, composer = null, snapshot = null, previous = null, pending = null, ready = false, writing = false;
-  let destroyed = false, discoveryTimer = null, positionFrame = 0, requestNumber = 0;
+  let destroyed = false, discoveryTimer = null, positionFrame = 0, requestNumber = 0, placementReady = false;
   const disposers = [];
   function on(node, name, callback, options) { node.addEventListener(name, callback, options); disposers.push(() => node.removeEventListener(name, callback, options)); }
   function route() { return location.pathname + location.search + location.hash; }
@@ -106,15 +110,31 @@
     pending = null; panel.setAttribute('aria-busy', 'false'); updateButtons();
   }
   function stale() { if (!panel.hidden && snapshot && !matches(snapshot) && !writing) { showStatus('草稿或当前聊天已变化。请重新增强，以免覆盖你的修改。', true); updateButtons(); } }
+  const colorProbe = document.createElement('canvas'); colorProbe.width = colorProbe.height = 1;
+  const colorContext = colorProbe.getContext('2d', { willReadFrequently: true });
+  function syncAppearance(action) {
+    let dark = matchMedia('(prefers-color-scheme:dark)').matches;
+    if (colorContext) for (let node = composer; node; node = node.parentElement) {
+      colorContext.clearRect(0, 0, 1, 1); colorContext.fillStyle = getComputedStyle(node).backgroundColor; colorContext.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = colorContext.getImageData(0, 0, 1, 1).data;
+      if (a > 64) { dark = .2126 * r + .7152 * g + .0722 * b < 128; break; }
+    }
+    host.dataset.theme = triggerHost.dataset.theme = dark ? 'dark' : 'light';
+    triggerHost.style.setProperty('--spark-control-size', `${Math.max(28, Math.min(36, Math.round(action.getBoundingClientRect().height)))}px`);
+    const reference = [...composer.querySelectorAll('button')].find(button => button !== action && button.getBoundingClientRect().height >= 20);
+    if (reference) triggerHost.style.setProperty('--spark-toolbar-ink', getComputedStyle(reference).color);
+  }
   function position() {
     positionFrame = 0;
-    if (!editor?.isConnected || !visible(editor)) { triggerHost.hidden = true; stale(); return; }
-    triggerHost.hidden = false;
+    if (!placementReady || !editor?.isConnected || !visible(editor)) { triggerHost.hidden = true; triggerHost.style.display = 'none'; stale(); return; }
+    triggerHost.hidden = false; triggerHost.style.display = 'inline-flex';
     const r = editor.getBoundingClientRect();
-    if (triggerHost.classList.contains('trigger-fallback')) {
-      triggerHost.style.left = `${Math.max(8, Math.min(innerWidth - 48, r.right - 42))}px`;
-      triggerHost.style.top = `${Math.max(8, Math.min(innerHeight - 42, r.bottom + 8))}px`;
-    }
+    const own = trigger.getBoundingClientRect(), surface = composer.getBoundingClientRect();
+    const overlaps = [...composer.querySelectorAll('button')].some(button => {
+      const other = button.getBoundingClientRect();
+      return other.width > 0 && other.height > 0 && Math.min(own.right, other.right) - Math.max(own.left, other.left) > .5 && Math.min(own.bottom, other.bottom) - Math.max(own.top, other.top) > .5;
+    });
+    triggerHost.style.visibility = overlaps || own.left < surface.left || own.right > surface.right || own.top < 0 || own.bottom > innerHeight ? 'hidden' : 'visible';
     if (!panel.hidden) {
       const rect = panel.getBoundingClientRect(), button = triggerHost.getBoundingClientRect();
       panel.style.left = `${Math.max(12, Math.min(innerWidth - rect.width - 12, button.right - rect.width))}px`;
@@ -132,16 +152,26 @@
       if (!panel.hidden) showStatus('输入框已切换。请重新增强当前草稿。', true);
       updateButtons();
     }
-    if (!editor) { triggerHost.hidden = true; return; }
-    const sendButton = [...composer.querySelectorAll('button')].find(button => button.getBoundingClientRect().width > 15 && /^(?:send|send message|submit|发送|发送消息|提交)(?:\b|$|\s|（|\()/i.test(button.getAttribute('aria-label') || button.getAttribute('title') || ''));
-    if (sendButton?.parentElement && sendButton.parentElement !== editor && !editor.contains(sendButton)) {
-      triggerHost.classList.remove('trigger-fallback');
-      triggerHost.style.position = 'relative'; triggerHost.style.left = ''; triggerHost.style.top = '';
-      if (triggerHost.parentElement !== sendButton.parentElement || triggerHost.nextSibling !== sendButton) sendButton.parentElement.insertBefore(triggerHost, sendButton);
-    } else {
-      triggerHost.classList.add('trigger-fallback'); triggerHost.style.position = 'fixed';
-      if (triggerHost.parentElement !== document.documentElement) document.documentElement.append(triggerHost);
+    if (!editor) { placementReady = false; triggerHost.hidden = true; triggerHost.style.display = 'none'; return; }
+    // The primary action becomes Stop during generation. Both states must reserve space.
+    const action = [...composer.querySelectorAll('button')].find(button => button.getBoundingClientRect().width > 15 && (
+      button.type === 'submit' || button.classList.contains('bg-composer-primary') ||
+      /^(?:send(?: message)?|submit|stop(?: generating| response)?|发送(?:消息)?|提交|停止(?:生成)?)(?:\b|$|\s|（|\()/i.test(button.getAttribute('aria-label') || button.getAttribute('title') || '')
+    ));
+    let anchor = action, container = anchor?.parentElement;
+    while (container && composer.contains(container) && container !== composer) {
+      const layout = getComputedStyle(container);
+      if (['flex', 'inline-flex'].includes(layout.display) && layout.flexDirection.startsWith('row')) break;
+      anchor = container; container = container.parentElement;
     }
+    placementReady = !!action && !!container && container !== composer && composer.contains(container) && !editor.contains(container);
+    if (!placementReady) {
+      triggerHost.hidden = true; triggerHost.style.display = 'none'; triggerHost.remove();
+      return; // No coordinate-based fallback: never cover another native control.
+    }
+    triggerHost.style.position = 'relative'; triggerHost.style.left = ''; triggerHost.style.top = '';
+    if (triggerHost.parentElement !== container || triggerHost.nextSibling !== anchor) container.insertBefore(triggerHost, anchor);
+    syncAppearance(action);
     stale(); schedulePosition();
   }
   function generate() {
@@ -230,7 +260,7 @@
       } else { ready = false; showStatus('模型没有返回有效内容，请重试。', true); }
       updateButtons(); schedulePosition();
     },
-    status() { return { version: VERSION, editorFound: !!editor?.isConnected, buttonVisible: triggerHost.isConnected && !triggerHost.hidden, panelOpen: !panel.hidden, pending: !!pending }; },
+    status() { return { version: VERSION, editorFound: !!editor?.isConnected, buttonVisible: triggerHost.isConnected && !triggerHost.hidden && triggerHost.style.visibility !== 'hidden', panelOpen: !panel.hidden, pending: !!pending }; },
     destroy() {
       destroyed = true; cancel(); observer.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
       for (const dispose of disposers) dispose(); host.remove(); triggerHost.remove(); snapshot = previous = null; delete globalThis[KEY];
