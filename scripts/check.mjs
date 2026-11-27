@@ -42,6 +42,9 @@ const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const manifest = JSON.parse(await readFile(path.join(pluginRoot, '.codex-plugin/plugin.json'), 'utf8'));
 assert(manifest.name === 'prompt-spark', 'Unexpected plugin name');
 assert(manifest.version === pkg.version, 'Package and plugin versions must match');
+const desktopSource = await readFile(path.join(root, 'desktop/companion.mjs'), 'utf8');
+assert(desktopSource.includes(`VERSION = '${pkg.version}'`), 'Desktop and plugin versions must match');
+for (const filename of ['desktop/injector.js', 'desktop/install.ps1', 'desktop/launch.ps1', 'desktop/stop.ps1']) assert((await stat(path.join(root, filename))).isFile(), `Missing companion file: ${filename}`);
 for (const skills of [manifest.skills ?? './skills'].flat()) await asset(skills, { directory: true });
 for (const field of ['composerIcon', 'logo', 'logoDark']) {
   if (manifest.interface?.[field]) await asset(manifest.interface[field]);

@@ -1,110 +1,82 @@
-# Prompt Spark · Prompt Enhancement for Codex
+# Prompt Spark
 
-The **current public Codex extension interfaces reviewed for this project do not expose arbitrary native composer buttons or an API to replace an unsent draft**. This project therefore does not reproduce the screenshot's inline button.
+An API-powered Codex plugin with an optional Windows companion: **sparkle button → preview → replace draft → undo**. It never submits the prompt automatically.
 
-It provides an installable **Codex plugin** instead: invoke `@prompt-spark` or `$enhance-prompt`, rewrite your request through your configured model API, then review and copy the result into the composer. The plugin does not execute the rewritten task or automatically send a new message.
+[中文](README.md) · [Releases](https://github.com/Yangls24/prompt-spark/releases/latest) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
-[简体中文](README.md) · [Privacy](PRIVACY.md) · [MIT License](LICENSE)
+![Companion UI in a standalone ProseMirror compatibility test](docs/desktop-preview.png)
 
-## Features
+This screenshot is from an isolated test editor, not a live Codex chat. The same injected UI and draft adapter run in both environments.
 
-- Uses a model API to clarify objectives and relevant constraints while preserving the original intent, language, facts, and existing requirements.
-- Auto, general, writing, coding, learning, and analysis scenes; concise, balanced, and detailed strengths.
-- Rewrites prompts without answering or executing the original request.
-- Exposes `enhance_prompt` and `get_status` MCP tools and an `enhance-prompt` prompt template.
-- **API only:** no local-rule fallback. Missing credentials produce a configuration error.
-- No third-party dependencies. **Node.js 20+ is required to run the plugin**; no `npm install` is needed. MIT licensed.
+## Windows companion
 
-## Install in Codex
+Requires Windows 10/11, Codex Desktop, and Node.js **22+**. Download and extract the release, then run:
 
-Install Node.js 20+ and use a Codex version that provides the `codex plugin` commands.
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\desktop\install.ps1
+```
+
+The installer creates three desktop shortcuts:
+
+- **Prompt Spark - Codex**: open Codex in companion mode.
+- **Prompt Spark - Configure**: configure your API locally with hidden key input.
+- **Prompt Spark - Stop**: remove the UI and stop the companion without terminating Codex.
+
+Reuse your existing Prompt Spark API settings. Quit Codex normally once, then reopen it using **Prompt Spark - Codex**. An already-running instance without a debugging port cannot acquire the companion connection; the launcher refuses to terminate it. Closing to the system tray may not fully quit the app.
+
+Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the composer. Review and edit the preview, replace the draft, and undo if needed. Concurrent edits, chat switches, and editor replacement invalidate old previews. Undo refuses to overwrite later user changes.
+
+Automatic replacement initially supports ordinary text. Inline references and special formatting use preview/copy mode to preserve their structure. Sibling attachments remain attached; their contents are not read or uploaded.
+
+Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.2.0`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.2.0`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
+
+The companion injects UI through verified local-loopback CDP without modifying the Codex app bundle. This is an unofficial desktop integration and can require adaptation after app updates. CDP is a powerful local debugging connection, not an authenticated plugin UI API. Stopping the companion does not close an already-open app debugging port; quit Codex and reopen its original shortcut to leave companion mode completely.
+
+## API configuration
+
+```sh
+npm run configure
+npm run status
+```
+
+Defaults: `https://api.openai.com/v1`, model `gpt-4.1-mini`. Use your provider's real base URL and model. The API must support Chat Completions. Requests go directly to the configured provider; there is no hosted relay or local-rule fallback.
+
+Settings are outside the repository: `E:\CodexTools\Apps\PromptSpark\config.json` when that tool root exists, otherwise `%APPDATA%\PromptSpark\config.json` on Windows; `$XDG_CONFIG_HOME/prompt-spark/config.json` or `~/.config/prompt-spark/config.json` on Unix.
+
+`PROMPT_SPARK_API_KEY`, `PROMPT_SPARK_BASE_URL`, `PROMPT_SPARK_MODEL`, and `PROMPT_SPARK_CONFIG` override file settings. Origin changes do not silently reuse another provider's saved key. The local configuration file is **not encrypted**. Never paste keys into chats or issues.
+
+## Codex plugin only
+
+The original skill/MCP workflow remains available on Node.js **20+**, with no runtime npm dependencies:
 
 ```sh
 codex plugin marketplace add Yangls24/prompt-spark --ref main
 codex plugin add prompt-spark@prompt-spark-marketplace
 ```
 
-Restart the Codex client if the installation is not yet visible. Plugin availability and UI depend on the client version; older versions without plugin support need an upgrade.
-
-Both local and GitHub remote marketplace installation were verified in isolated `CODEX_HOME` directories on Windows with Codex `0.171.0-alpha.13.2`. The plugin was enabled at version `0.1.0`. The Codex app-server started the MCP service and discovered `enhance_prompt` and `get_status` without tool-loading errors. The regular Codex configuration was not changed.
-
-## Configure a model API
-
-Clone or download this repository and run the interactive configuration tool from its root:
-
-```sh
-git clone https://github.com/Yangls24/prompt-spark.git
-cd prompt-spark
-npm run configure
-```
-
-Enter an API key, Base URL, and model name. Defaults are `https://api.openai.com/v1` and `gpt-4.1-mini`. Other services must support the Chat Completions format; the plugin appends `/chat/completions` to the Base URL.
-
-Configuration is stored outside the repository:
-
-| Platform | Default path |
-| --- | --- |
-| Windows with `E:\CodexTools` present | `E:\CodexTools\Apps\PromptSpark\config.json` |
-| Other Windows environments | `%APPDATA%\PromptSpark\config.json` |
-| macOS / Linux | `$XDG_CONFIG_HOME/prompt-spark/config.json`, or `~/.config/prompt-spark/config.json` when unset |
-
-Check configuration or choose a file:
-
-```sh
-node plugin/scripts/configure.mjs --check
-node plugin/scripts/configure.mjs --config /path/to/config.json
-```
-
-Environment variables are also supported: `PROMPT_SPARK_API_KEY`, `PROMPT_SPARK_BASE_URL`, `PROMPT_SPARK_MODEL`, and `PROMPT_SPARK_CONFIG`. Environment settings override file settings; `PROMPT_SPARK_CONFIG` selects the file. These variables must be visible to the process launching Codex.
-
-The local configuration file is **not additionally encrypted**. Do not commit it to Git. The selected API provider receives the text being enhanced and may charge for requests. See [PRIVACY.md](PRIVACY.md).
-
-## Use
-
 ```text
-$enhance-prompt Write a Python script to merge the CSV files in a folder and retain the source filename.
+$enhance-prompt Write a Python script that combines CSV files and preserves their source filenames.
 ```
 
-Alternatively, select `@prompt-spark` and describe the request to enhance. Review the result and copy it into the composer for your next request. The exact invocation UI depends on your Codex version.
+Tools: `enhance_prompt`, `get_status`. Six scenes and three enhancement levels are supported. The ordinary plugin returns a rewritten prompt; the optional Windows companion supplies the UI/draft integration because the reviewed public plugin protocol has no arbitrary composer action or unsent-draft editing API.
 
-The `enhance_prompt` tool accepts:
-
-```json
-{
-  "text": "Write a Python script to merge CSV files and retain each source filename.",
-  "scene": "coding",
-  "strength": "balanced"
-}
-```
-
-`scene`: `auto`, `general`, `writing`, `coding`, `learning`, `analysis`. `strength`: `concise`, `balanced`, `detailed`. `get_status` reports configuration status without returning the API key.
-
-## Develop and verify
+## Development and validation
 
 ```sh
+npm ci
 npm test
+npm run test:desktop
 npm run build
-npm run configure
 ```
 
-The build produces `dist/prompt-spark-v0.1.0.zip` with the plugin and related source. There is no browser extension, page injection, or additional npm dependency.
+ProseMirror is a development dependency for real controlled-editor checks. Browser checks reuse an existing Playwright installation: set `PROMPT_SPARK_PLAYWRIGHT` to its `index.mjs` and optionally `PROMPT_SPARK_CHROMIUM` to Chromium. Windows defaults reuse the E-drive tool environment. Neither dependency is injected into Codex.
 
-```text
-.agents/plugins/marketplace.json   Codex marketplace entry
-plugin/.codex-plugin/plugin.json   Plugin manifest
-plugin/.mcp.json                   MCP server configuration
-plugin/skills/enhance-prompt/      Prompt enhancement skill
-plugin/src/                       API, configuration, and MCP implementation
-plugin/scripts/configure.mjs      Local configuration utility
-tests/                            Automated tests
-```
+Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-API round trips, preview, controlled ProseMirror replacement, undo, concurrent edits, navigation, cancellation, attachments, and cleanup. PowerShell scripts were checked with Windows PowerShell 5.1. A real API smoke request using the existing local configuration also succeeded, without logging credentials or the full response.
 
-All 26 automated tests passed, including a real MCP subprocess round trip to a local simulated API, cancellation, timeouts, configuration, and credential isolation. [GitHub CI](https://github.com/Yangls24/prompt-spark/actions) runs the checks and builds the package. **No real API key was supplied, so an end-to-end call to a real model service has not been verified.** Compatible providers may differ in model names, parameters, and response formats.
+**Actual Codex acceptance remains a separate check:** the active desktop session lacked a debug port and was preserved instead of forcibly restarted. First attachment and draft replacement in that app version must be verified after starting companion mode. The test fixture is not presented as a completed native-app acceptance test.
 
-## Interface basis and limitations
+Build output: `dist/prompt-spark-v0.2.0.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
 
-The manifest and installation commands follow the current public Codex source: [plugin manifest](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/manifest.rs), [plugin commands](https://github.com/openai/codex/blob/main/codex-rs/cli/src/plugin_cmd.rs), and [marketplace commands](https://github.com/openai/codex/blob/main/codex-rs/cli/src/marketplace_cmd.rs). The reviewed [public protocol definitions](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/common.rs) did not provide a plugin interface for arbitrary composer buttons or unsent draft replacement. This describes the interfaces reviewed, not a claim about future versions.
+Desktop integration research referenced [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) and [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer). Connector and UI code here were independently implemented.
 
-Review generated prompts for factual accuracy and compliance with your original constraints. Configuration, network, and authentication errors are reported; they never trigger an undisclosed local fallback.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.md) to report security concerns.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [PRIVACY.md](PRIVACY.md), and [SECURITY.md](SECURITY.md).

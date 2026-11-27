@@ -6,7 +6,7 @@ const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const dist = path.join(root, 'dist');
 const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 if (!/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(pkg.version)) throw new Error('Invalid package version');
-const roots = ['.agents', '.github', '.gitignore', 'plugin', 'scripts', 'tests', 'package.json', 'README.md', 'README.en.md', 'LICENSE', 'PRIVACY.md', 'SECURITY.md', 'CONTRIBUTING.md'];
+const roots = ['.agents', '.github', '.gitignore', 'plugin', 'desktop', 'docs', 'scripts', 'tests', 'package.json', 'package-lock.json', 'README.md', 'README.en.md', 'LICENSE', 'PRIVACY.md', 'SECURITY.md', 'CONTRIBUTING.md'];
 const excluded = new Set(['node_modules', 'dist', 'work', '.git']);
 function sensitiveName(name) {
   return /^\.env(?:\.|$)/i.test(name) && !/\.example$/i.test(name)

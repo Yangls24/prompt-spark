@@ -1,113 +1,111 @@
-# Prompt Spark · Codex 提示词增强插件
+# Prompt Spark · Codex 提示词增强
 
-当前查到的 **Codex 公开扩展接口未提供任意注册原生输入框按钮、或替换未发送草稿的 API**，因此本项目暂时不能实现截图中直接嵌入输入框的同款按钮。
+在 Codex 聊天输入区加入星光按钮：**增强提示词 → 预览 → 替换草稿 → 撤销**。使用你自己的模型 API，不自动发送消息。
 
-这里交付的是可安装的 **Codex 插件**：调用 `@prompt-spark` 或 `$enhance-prompt`，通过你配置的模型 API 改写需求，检查结果后复制回输入框使用。插件不会执行改写中的任务，也不会自动发送新消息。
+v0.2.0 提供 **Codex 插件 + Windows 桌面辅助程序**。插件保留 `$enhance-prompt` 调用方式；桌面辅助程序负责按钮和草稿操作，通过本机 CDP 运行时连接实现，不修改 Codex 安装包。
 
-[English](README.en.md) · [隐私说明](PRIVACY.md) · [MIT License](LICENSE)
+[English](README.en.md) · [下载](https://github.com/Yangls24/prompt-spark/releases/latest) · [隐私说明](PRIVACY.md) · [MIT License](LICENSE)
 
-## 功能
+![独立 ProseMirror 兼容性测试窗口中的星光按钮和增强预览](docs/desktop-preview.png)
 
-- 通过模型 API 整理目标、补充必要约束，让粗略想法成为清晰提示词。
-- 支持自动、通用、写作、编程、学习、分析六种场景，以及精简、均衡、详细三档强度。
-- 尽量保留原意、事实、语言和已有要求，不虚构经历、数据、受众或技术栈。
-- 只改写，不回答或执行原始任务；由你检查结果并决定如何使用。
-- 提供 `enhance_prompt`、`get_status` MCP 工具及 `enhance-prompt` 提示词模板。
-- **仅使用 API**，没有本地规则回退。未配置密钥时会明确报告配置缺失。
-- 零第三方依赖，MIT 开源。运行需要 **Node.js 20+**，无需 `npm install`。
+上图来自独立测试窗口，不是真实聊天截图。它展示同一套按钮、预览和写回代码；当前 Codex 的实际布局仍需在辅助模式启动后检查。
 
-## 安装到 Codex
+## Windows：启用星光按钮
 
-先确认本机安装了 Node.js 20+，且所用 Codex 版本提供 `codex plugin` 命令。
+需要 Windows 10/11、Codex 桌面应用以及 Node.js **22+**。已安装 Node 的用户无需安装额外运行时依赖。
+
+1. 下载并解压最新 ZIP，或克隆此仓库。
+2. 在解压目录运行安装命令：
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\desktop\install.ps1
+   ```
+
+3. 如果尚未配置模型，打开桌面 **Prompt Spark - Configure**，填写服务地址、模型和 API Key。已有 Prompt Spark 配置会直接复用。
+4. **正常退出 Codex**，再从桌面 **Prompt Spark - Codex** 启动。原先正常启动的进程没有辅助连接，首次启用需要重新打开应用；程序不会替你关闭当前聊天或结束任务。
+5. 在输入框写下需求，点击发送按钮旁的星光，检查增强预览，再选择“替换输入框”。也支持在输入框内按 **Ctrl+Shift+E**。
+
+关闭窗口若只将应用收进系统托盘，需要使用应用的“退出”，然后重新启动。后续使用星光功能时，从 **Prompt Spark - Codex** 入口打开即可。
+
+安装路径优先为 `E:\CodexTools\Apps\PromptSpark\desktop-0.2.0`；没有该工具目录时使用 `%LOCALAPPDATA%\PromptSpark\desktop-0.2.0`。可用 `-InstallRoot "D:\Tools\PromptSpark"` 指定其他路径。
+
+### 使用与停止
+
+- 增强稿可以继续编辑，替换后可点击“撤销替换”恢复原文。
+- 增强期间若草稿、聊天或输入框变化，停止应用旧结果；替换后又手动编辑过，也不会用撤销覆盖新内容。
+- 普通附件保留在输入框之外，不读取或上传附件内容。
+- **首版自动替换针对普通文字。** 含内嵌文件引用、代码块或其他特殊格式时，只提供增强预览与复制，避免破坏引用或格式。
+- 打开桌面 **Prompt Spark - Stop** 可移除按钮并停止辅助程序。它不结束 Codex；若要同时关闭本机调试端口，请正常退出 Codex，再从原来的官方入口打开。
+- 可在源码目录执行 `npm run desktop:status` 查看辅助连接状态。
+
+CDP 是本机调试能力，不是官方插件 UI 扩展接口。本项目只连接已核验进程的回环地址，不额外开放模型 API 服务；同机其他进程仍可能访问该调试端口。Codex 更新改变页面结构后可能需要适配。
+
+## 配置自己的模型 API
+
+也可以从仓库根目录运行：
+
+```sh
+npm run configure
+npm run status
+```
+
+交互程序隐藏密钥输入。默认地址 `https://api.openai.com/v1`，模型 `gpt-4.1-mini`；第三方服务请使用它实际支持的地址与模型。接口需兼容 Chat Completions，地址后自动追加 `/chat/completions`，已含该路径时不会重复追加。
+
+| 系统 | 默认配置文件 |
+| --- | --- |
+| Windows，存在 `E:\CodexTools` | `E:\CodexTools\Apps\PromptSpark\config.json` |
+| 其他 Windows | `%APPDATA%\PromptSpark\config.json` |
+| macOS / Linux | `$XDG_CONFIG_HOME/prompt-spark/config.json`，未设置时为 `~/.config/prompt-spark/config.json` |
+
+支持 `PROMPT_SPARK_API_KEY`、`PROMPT_SPARK_BASE_URL`、`PROMPT_SPARK_MODEL`、`PROMPT_SPARK_CONFIG`，环境变量优先。更换服务来源时不会自动把旧服务的文件密钥转发给新来源。密钥仅在本机文件或环境中，**配置文件未加密**，不要粘贴到聊天或提交 Git。
+
+## 仅使用 Codex 插件
+
+不使用 Windows 辅助程序时，仍可以通过技能 / MCP 返回增强稿，再自行复制。插件运行需要 Node.js **20+**，不依赖开发用 npm 包。
 
 ```sh
 codex plugin marketplace add Yangls24/prompt-spark --ref main
 codex plugin add prompt-spark@prompt-spark-marketplace
 ```
 
-若当前 Codex 客户端尚未显示安装结果，请重启客户端后检查插件。插件功能和入口受所用 Codex 版本影响；不支持插件的旧版本需先升级。
-
-已在 Windows / Codex `0.171.0-alpha.13.2` 的隔离 `CODEX_HOME` 中验证本地及 GitHub 远程市场安装，插件状态为启用、版本为 `0.1.0`。Codex app-server 实际启动了 MCP 服务，发现 `enhance_prompt` 和 `get_status`，工具加载无错误。验证未改动日常 Codex 配置。
-
-## 配置模型 API
-
-克隆或下载源码，在仓库根目录运行交互配置：
-
-```sh
-git clone https://github.com/Yangls24/prompt-spark.git
-cd prompt-spark
-npm run configure
-```
-
-填写 API Key、Base URL 和模型名。默认 Base URL 为 `https://api.openai.com/v1`，默认模型为 `gpt-4.1-mini`。也可使用支持 Chat Completions 的兼容服务；插件会在 Base URL 后追加 `/chat/completions`。
-
-配置保存到仓库之外：
-
-| 系统 | 默认位置 |
-| --- | --- |
-| Windows，存在 `E:\CodexTools` | `E:\CodexTools\Apps\PromptSpark\config.json` |
-| 其他 Windows 环境 | `%APPDATA%\PromptSpark\config.json` |
-| macOS / Linux | `$XDG_CONFIG_HOME/prompt-spark/config.json`，未设置时为 `~/.config/prompt-spark/config.json` |
-
-可以检查配置，或指定配置文件：
-
-```sh
-node plugin/scripts/configure.mjs --check
-node plugin/scripts/configure.mjs --config /path/to/config.json
-```
-
-也支持环境变量 `PROMPT_SPARK_API_KEY`、`PROMPT_SPARK_BASE_URL`、`PROMPT_SPARK_MODEL` 和 `PROMPT_SPARK_CONFIG`。环境变量中的设置优先于配置文件；`PROMPT_SPARK_CONFIG` 用于指定文件路径。环境变量需在启动 Codex 的进程环境中可见。
-
-密钥保存在本机配置文件中，**没有额外加密**。不要把配置文件提交到 Git。API 模式会把本次待增强文本交给所选服务，服务商可能计费；详见 [PRIVACY.md](PRIVACY.md)。
-
-## 使用示例
-
-在 Codex 中调用：
+在 Codex 中输入：
 
 ```text
-$enhance-prompt 帮我写一个 Python 脚本，把文件夹里的 CSV 合并，保留来源文件名。
+$enhance-prompt 帮我写一个 Python 脚本，合并文件夹内的 CSV，并保留来源文件名。
 ```
 
-也可输入 `@prompt-spark` 选择插件，说明要增强的原始需求。检查生成的提示词，再复制到输入框用于下一次请求。调用的具体展示方式取决于 Codex 客户端版本。
+MCP 工具为 `enhance_prompt`、`get_status`。支持六种场景（auto/general/writing/coding/learning/analysis）与三档强度（concise/balanced/detailed）。只调用模型 API，没有本地规则回退。
 
-MCP 工具接口：
-
-```json
-{
-  "text": "帮我写一个 Python 脚本，把文件夹里的 CSV 合并，保留来源文件名。",
-  "scene": "coding",
-  "strength": "balanced"
-}
-```
-
-`scene` 可选 `auto`、`general`、`writing`、`coding`、`learning`、`analysis`；`strength` 可选 `concise`、`balanced`、`detailed`。`get_status` 检查配置状态，不返回密钥。
+官方插件清单中的 `composerIcon` 和 `defaultPrompt` 分别提供图标和预设提示词。本次查阅的[官方公开协议](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/common.rs)未提供任意按钮注册或宿主草稿替换接口，因此桌面交互由辅助程序完成。
 
 ## 开发与验证
 
 ```sh
+npm ci
 npm test
+npm run test:desktop
 npm run build
-npm run configure
 ```
 
-构建输出 `dist/prompt-spark-v0.1.0.zip`，包含插件和相关源码。项目不依赖浏览器扩展、网页注入或额外 npm 包。
+运行时零第三方依赖。开发依赖中的 ProseMirror 用于验证真实受控编辑器，而不是随辅助程序注入页面。浏览器测试复用本机 Playwright；可通过 `PROMPT_SPARK_PLAYWRIGHT` 指定其 `index.mjs` 绝对路径，`PROMPT_SPARK_CHROMIUM` 指定 Chromium。Windows 默认复用 `E:\CodexTools` 中已注册的环境。
+
+测试覆盖原有 API/MCP/配置边界，以及真实 CDP → 本机模拟 API → ProseMirror 预览、写回、撤销、并发输入、切换聊天、取消、错误、附件保留和停止清理。安装脚本通过 Windows PowerShell 5.1 检查。另完成一次已有配置的真实模型 API 冒烟调用，未记录密钥或完整响应。
+
+**验证边界：自动化编辑器测试与真实 Codex 是分开的。** 开发时正在使用的 Codex 没有开启调试端口，为保留当前任务未强制重启，因此该客户端的首次按钮挂接与写回仍需在辅助模式启动后验证。不会把测试窗口当成真实客户端验收。
+
+构建输出 `dist/prompt-spark-v0.2.0.zip`，包含插件、桌面辅助程序、安装脚本、源码和文档，不包含密钥、用户配置或 node_modules。
 
 ```text
 .agents/plugins/marketplace.json   Codex 插件市场入口
-plugin/.codex-plugin/plugin.json   插件清单
-plugin/.mcp.json                   MCP 服务配置
-plugin/skills/enhance-prompt/      提示词增强技能
-plugin/src/                       API、配置与 MCP 服务实现
-plugin/scripts/configure.mjs      本机配置工具
-tests/                            自动化测试
+plugin/                           MCP、技能、API 与配置
+desktop/                          Windows 启动、进程核验、CDP、按钮与草稿操作
+docs/desktop-preview.png           独立编辑器测试预览
+tests/                            单元与 MCP 集成测试
+scripts/browser-check.mjs          Chromium / CDP / ProseMirror 完整流程测试
 ```
 
-26 项自动化测试已通过，包括真实子进程的 MCP → 本机模拟 API 完整调用、取消、超时、配置和密钥隔离；[GitHub CI](https://github.com/Yangls24/prompt-spark/actions) 也会运行测试和打包。**未提供真实 API Key，因此尚未完成真实模型服务的端到端调用验证。** 不同兼容服务对模型名、参数和响应格式的支持可能不同。
+## 参考与维护
 
-## 接口依据与限制
+桌面集成路线参考 [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) 的公开方案；本项目的连接器、按钮及写回代码独立实现。另参考 [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer) 对目标变化保护的设计。引用这些项目不表示它们认可本项目。
 
-插件清单及安装命令参照 Codex 当前公开源码：[插件清单](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/manifest.rs)、[插件命令](https://github.com/openai/codex/blob/main/codex-rs/cli/src/plugin_cmd.rs)、[市场命令](https://github.com/openai/codex/blob/main/codex-rs/cli/src/marketplace_cmd.rs)。在查到的 [公开协议定义](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/common.rs) 中，未找到供插件添加任意输入框按钮或改写未发送草稿的接口；这是当前查证结果，不代表未来版本不会开放。
-
-模型输出仍需你检查，尤其是事实、原有格式约束和敏感内容。网络失败、鉴权失败或配置缺失会报告错误，不会悄悄改用本地增强。
-
-欢迎贡献，见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请阅读 [SECURITY.md](SECURITY.md)。
+问题与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)，数据范围见 [PRIVACY.md](PRIVACY.md)，安全报告见 [SECURITY.md](SECURITY.md)。

@@ -1,6 +1,6 @@
 {
   "name": "prompt-spark",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "通过你自己的模型 API 增强提示词，保留原意，只改写，不执行。",
   "author": { "name": "Yangls24", "url": "https://github.com/Yangls24" },
   "repository": "https://github.com/Yangls24/prompt-spark",

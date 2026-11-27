@@ -1,16 +1,27 @@
 {
   "name": "codex-prompt-spark",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "An API-powered prompt enhancement plugin for Codex.",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node scripts/check.mjs && node --test tests/*.test.mjs",
     "build": "node scripts/package.mjs",
     "configure": "node plugin/scripts/configure.mjs",
     "status": "node plugin/scripts/configure.mjs --check",
-    "start": "node plugin/src/server.mjs"
+    "start": "node plugin/src/server.mjs",
+    "test:desktop": "node scripts/browser-check.mjs",
+    "desktop:install": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/install.ps1",
+    "desktop:status": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/launch.ps1 -Check -NoDialog"
+  },
+  "devDependencies": {
+    "prosemirror-history": "^1.5.2",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.0"
   }
 }

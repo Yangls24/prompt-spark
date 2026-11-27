@@ -23,3 +23,36 @@ jobs:
         with:
           name: prompt-spark-codex-plugin
           path: dist/*.zip
+  desktop-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Prepare isolated browser test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/prompt-spark-browser" playwright@1.61.0
+          "$RUNNER_TEMP/prompt-spark-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Check CDP and ProseMirror interaction
+        env:
+          PROMPT_SPARK_PLAYWRIGHT: ${{ runner.temp }}/prompt-spark-browser/node_modules/playwright/index.mjs
+        run: npm run test:desktop
+  windows-launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify PowerShell syntax and portable installation
+        shell: powershell
+        run: |
+          Get-ChildItem desktop -Filter *.ps1 | ForEach-Object {
+            $tokens = $null; $errors = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors) { throw ($errors | Out-String) }
+          }
+          & desktop/install.ps1 -InstallRoot "$env:RUNNER_TEMP\prompt-spark-companion" -NoShortcuts
+          if (-not (Test-Path "$env:RUNNER_TEMP\prompt-spark-companion\desktop\injector.js")) { throw 'Installation missing injector' }
