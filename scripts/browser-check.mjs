@@ -62,6 +62,7 @@ try {
   const open = async () => { await button.click(); await waitReady(); };
   const showContext = async () => { if (!(await panel.locator('.context-view').evaluate(el => el.open))) await panel.locator('.context-view > summary').click(); };
   const expandCard = async card => { if (!(await card.evaluate(el => el.open))) await card.locator(':scope > summary').click(); };
+  const showOptions = async () => { if (!(await panel.locator('.options-section').isVisible())) await panel.locator('.options-toggle').click(); };
   async function check(name, fn) { await fn(); results.push(name); console.log(`PASS ${name}`); }
   await check('injection adds exactly one toolbar button and keeps sibling attachment', async () => {
     await button.waitFor(); assert.equal(await page.locator('#prompt-spark-desktop-button').count(), 1); assert.equal(await page.locator('[data-attachment]').count(), 1);
@@ -93,6 +94,44 @@ try {
     const docs = fileURLToPath(new URL('../docs/', import.meta.url)); await mkdir(docs, { recursive: true });
     await page.screenshot({ path: path.join(docs, 'desktop-preview.png') });
   });
+  await check('compact defaults keep preview, unreadable attachment feedback and primary action visible', async () => {
+    assert.equal(await panel.locator('.options-section').isVisible(), false);
+    assert.equal(await panel.locator('.original').isVisible(), false);
+    assert.equal(await panel.locator('.context-list').isVisible(), false);
+    assert.equal(await panel.locator('.history-read').isVisible(), false);
+    assert.match(await panel.locator('.context-view > summary').innerText(), /未读取/);
+    assert.match(await panel.locator('.attachment-alert').innerText(), /不会包含未读取的正文/);
+    assert.equal(await status.innerText(), '');
+    await page.locator('[data-testid=composer]').evaluate(el=>el.style.cssText='position:fixed;bottom:12px;left:12px;width:calc(100vw - 24px);box-sizing:border-box');
+    await page.setViewportSize({width: 1180, height: 650});
+    await page.waitForTimeout(150);
+    const box = await apply.boundingBox(); assert.ok(box.y > 0 && box.y + box.height <= 650);
+    await panel.locator('.source-view > summary').click(); assert.equal(await panel.locator('.original').innerText(), original);
+    await panel.locator('.source-view > summary').click();
+    await page.setViewportSize({width:1180,height:900});
+    await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('style'));
+  });
+  await check('options stay local until a clear preview action is requested', async () => {
+    const before = requests.length;
+    await showOptions(); await panel.locator('.scene').selectOption('writing');
+    assert.equal(requests.length, before); assert.equal(await apply.isVisible(), false);
+    assert.equal(await panel.locator('.regenerate').innerText(), '优化预览');
+    assert.match(await panel.locator('.options-summary').innerText(), /写作表达/);
+    await panel.locator('.options-toggle').click(); await panel.locator('.regenerate').click(); await waitReady();
+    assert.equal(requests.length, before + 1); assert.match(await panel.locator('.options-summary').innerText(), /写作表达/);
+    await showOptions(); await panel.locator('.scene').selectOption('auto');
+    await panel.locator('.options-toggle').click(); await panel.locator('.regenerate').click(); await waitReady();
+  });
+  await check('expanded detail scrolls independently while actions remain reachable on small screens', async () => {
+    await page.locator('[data-testid=composer]').evaluate(el=>el.style.cssText='position:fixed;bottom:12px;left:12px;width:calc(100vw - 24px);box-sizing:border-box');
+    await page.setViewportSize({width:390,height:540}); await showContext(); await expandCard(panel.locator('.context-card'));
+    await page.waitForTimeout(150);
+    const box = await apply.boundingBox(); assert.ok(box.x>=0 && box.x+box.width<=390 && box.y>=0 && box.y+box.height<=540);
+    const content=panel.locator('.content'); await content.evaluate(el=>el.scrollTop=el.scrollHeight);
+    const after=await apply.boundingBox(); assert.equal(after.y,box.y);
+    await panel.locator('.context-view > summary').click(); await page.setViewportSize({width:1180,height:900});
+    await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('style'));
+  });
   await check('editable preview replaces a controlled contenteditable and custom undo restores original', async () => {
     await preview.fill(enhanced + '\n\n请保持简洁。'); await apply.click(); await page.waitForTimeout(220);
     assert.equal(await draft(), enhanced + '\n\n请保持简洁。', await status.innerText());
@@ -102,6 +141,7 @@ try {
   });
   await check('draft edits after preview block replacement', async () => {
     await open(); await editor.fill('用户刚刚写下的新内容'); await page.waitForTimeout(180); assert.equal(await apply.isDisabled(), true);
+    assert.equal(await panel.locator('.apply-reason').isVisible(), false, 'Do not repeat the stale-draft warning');
     assert.match(await status.innerText(), /变化/); await panel.locator('.close').click(); await editor.fill(original);
   });
   await check('late results cannot overwrite edits made during API request', async () => {
@@ -138,7 +178,9 @@ try {
   await check('HTML-like prompt text is displayed as text and never executes', async () => {
     const hostile = '<img src=x onerror="window.promptWasExecuted=true"> 请写一份报告';
     await page.evaluate(text => window.setDraftText(text), hostile); await open();
+    await panel.locator('.source-view > summary').click();
     assert.equal(await panel.locator('.original').innerText(), hostile); assert.equal(await panel.locator('.original img').count(), 0);
+    await panel.locator('.source-view > summary').click();
     assert.equal(await page.evaluate(() => window.promptWasExecuted === true), false); await panel.locator('.close').click(); await page.evaluate(text => window.setDraftText(text), original);
   });
   await check('API authentication failures preserve draft and do not echo provider error bodies', async () => {
@@ -162,16 +204,16 @@ try {
     await page.locator('[data-attachment]').evaluate(el => { const canvas=document.createElement('canvas'); canvas.width=48;canvas.height=24;canvas.getContext('2d').fillText('UI',1,15);const img=document.createElement('img');img.src=canvas.toDataURL();img.alt='按钮截图.png';el.replaceChildren(img); });
     await open();
     const parts=requests.at(-1).messages[1].content; assert.ok(parts.some(part=>part.type==='image_url'&&part.image_url.url.startsWith('data:image/png;base64,')));
-    assert.match(await panel.locator('.attachment-summary').innerText(), /1 张图片/);
+    await showContext();assert.match(await panel.locator('.attachment-summary').innerText(), /1 张图片/);
     const source=await page.locator('[data-attachment] img').getAttribute('src'); await apply.click(); await page.waitForTimeout(200);
     assert.equal(await page.locator('[data-attachment] img').getAttribute('src'),source);await panel.locator('.undo').click();await page.waitForTimeout(200);assert.equal(await draft(),original);
   });
   await check('attachment changes after preview disable replacement with an explicit reason', async () => {
     await open(); await page.locator('[data-attachment] img').evaluate(img=>{const c=document.createElement('canvas');c.width=20;c.height=20;img.src=c.toDataURL();});
-    await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);assert.match(await panel.locator('.apply-reason').innerText(),/附件或聊天已变化/);await panel.locator('.close').click();
+    await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);assert.match(await status.innerText(),/附件或聊天已变化/);assert.equal(await panel.locator('.apply-reason').isVisible(),false);await panel.locator('.close').click();
   });
   await check('attachment opt-out sends only text and manual UTF-8 text can be included', async () => {
-    await button.click();await waitReady();await panel.locator('.include-attachments').uncheck();await panel.locator('.regenerate').click();await waitReady();assert.equal(requests.at(-1).messages[1].content,original);
+    await button.click();await waitReady();await showContext();await panel.locator('.include-attachments').uncheck();await panel.locator('.regenerate').click();await waitReady();assert.equal(requests.at(-1).messages[1].content,original);
     await panel.locator('.attachment-files').setInputFiles({name:'repro.md',mimeType:'text/markdown',buffer:Buffer.from('已确认：按钮灰色。原因待验证。')});
     await panel.locator('.include-attachments').check();await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/原因待验证/);await panel.locator('.close').click();
     await panel.locator('.attachment-files').setInputFiles([]);
@@ -242,7 +284,7 @@ try {
     await page.mouse.move(resized.x+resized.width-3,resized.y+resized.height-3);await page.mouse.down();await page.mouse.move(resized.x+resized.width+37,resized.y+resized.height-25,{steps:6});await page.mouse.up();
     assert.ok((await surface.boundingBox()).width>resized.width);
     await page.setViewportSize({width:390,height:650});await page.waitForTimeout(250);const small=await surface.boundingBox();assert.ok(small.x>=0&&small.y>=0&&small.x+small.width<=390&&small.y+small.height<=650);
-    await panel.locator('.reset').click();await page.setViewportSize({width:1180,height:900});await page.waitForTimeout(250);assert.equal(Math.round((await surface.boundingBox()).width),430);await panel.locator('.close').click();
+    await showOptions();await panel.locator('.reset').click();await panel.locator('.options-toggle').click();await page.setViewportSize({width:1180,height:900});await page.waitForTimeout(250);assert.equal(Math.round((await surface.boundingBox()).width),430);await panel.locator('.close').click();
   });
   await check('native question reply field gets quick mode and replacement targets only that field', async () => {
     await page.evaluate(()=>{const card=document.createElement('section');card.setAttribute('data-request-input-activity-root','request-1');card.style.cssText='position:fixed;top:15px;left:35px;width:750px;background:white;padding:12px;z-index:20';card.innerHTML='<p>请选择你的方案</p><div data-request-input-other-row style="display:flex;gap:8px"><input type="text" aria-label="其他答复" style="flex:1;min-width:100px;height:36px"><button type="button">发送</button></div>';document.body.append(card);card.querySelector('input').value='第二个，不过还没有确定';window.questionSubmitted=0;card.querySelector('button').onclick=()=>window.questionSubmitted++;});
@@ -267,7 +309,16 @@ try {
   });
   await check('chat changes during context read discard the result and never read a guessed ID', async () => {
     await open();contextResponseMode='slow';await panel.locator('.history-read').click();await page.waitForTimeout(100);await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','aaaaaaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));await page.waitForTimeout(950);assert.equal(await panel.locator('.include-history').isDisabled(),true);assert.equal(await panel.locator('.history-preview').isVisible(),false);
-    contextResponseMode='normal';await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('data-thread-id'));await page.waitForTimeout(250);const before=contextReads.length;await panel.locator('.history-read').click();await page.waitForTimeout(250);assert.equal(contextReads.length,before);assert.match(await panel.locator('.history-status').innerText(),/可靠的聊天 ID/);await panel.locator('.close').click();
+    contextResponseMode='normal';await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('data-thread-id'));await page.waitForTimeout(250);const before=contextReads.length;await panel.locator('.history-read').click();await page.waitForTimeout(250);assert.equal(contextReads.length,before);assert.match(await panel.locator('.history-status').innerText(),/可靠的聊天 ID/);
+    await panel.locator('.history-view > summary').click();assert.match(await status.innerText(),/可靠的聊天 ID/);await panel.locator('.history-view > summary').click();await panel.locator('.close').click();
+  });
+  await check('context reads can be cancelled from the fixed action area after collapsing details', async () => {
+    await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','11111111-2222-7333-8444-555555555555'));await page.waitForTimeout(250);await open();
+    contextResponseMode='slow';const before=requests.length;await panel.locator('.history-read').click();await panel.locator('.history-view > summary').click();
+    assert.equal(await panel.locator('.cancel').innerText(),'取消读取');await panel.locator('.cancel').click();await page.waitForTimeout(900);
+    assert.equal(requests.length,before);assert.equal(await panel.locator('.include-history').isDisabled(),true);assert.equal(await panel.locator('.history-preview').isVisible(),false);
+    assert.match(await status.innerText(),/已取消/);assert.equal(await panel.locator('.regenerate').isVisible(),true);
+    contextResponseMode='normal';await panel.locator('.close').click();
   });
   await check('companion stop removes injected controls without touching the input', async () => {
     const state = JSON.parse(await readFile(path.join(scratch, 'runtime/state.json'), 'utf8'));

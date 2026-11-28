@@ -2,13 +2,15 @@
 
 An API-powered Codex plugin with an optional Windows companion: **sparkle button → preview → replace draft → undo**. It never submits the prompt automatically.
 
-v0.4.0 adds opt-in conversation context. Expand **引用当前对话上下文**, explicitly read the current composer chat's locally saved recent turns, inspect the preview/scope, check the reference option, then regenerate. The existing attachments, quick replies and movable previews remain available.
+v0.4.1 simplifies the existing panel: preview first, optional settings and reference details on demand, and a fixed bottom action area. Attachment gaps, replacement restrictions and errors remain visible. All existing functionality is preserved. See [UI verification](docs/v0.4.1-verification.md).
 
 The helper uses the bundled Codex App Server's read-only `thread/read` and `thread/turns/list`, after verifying the composer's unique chat ID. It never substitutes the background task's ID, creates/forks a chat, or calls native side-chat internals. At most four recent turns are queried; only completed user text and assistant answers are retained, capped at 24 messages/24,000 characters. Omissions/truncation are declared. Missing identity, inaccessible saved history and chat changes fail explicitly. The MCP tool accepts only explicitly supplied `referenceContext`; it does not inherit history automatically. See [verified capabilities and limits](docs/v0.4.0-verification.md).
 
-Expand **查看附件正文与注释内容** to view text/image contents and separate selected quotes from user comments. Annotation counters no longer become missing-file errors. Supply a missing original per item, even with a different filename, or add missing annotation text. Local refresh/supplement actions do not call the model; nonempty drafts retain the normal automatic enhancement when opening the panel. Supplements stay in page memory and are cleared on chat/input switches. See [v0.4.0 verification](docs/v0.4.0-verification.md).
+Expand **附件与注释** to view text/image contents and separate selected quotes from user comments. Annotation counters no longer become missing-file errors. Supply a missing original per item, even with a different filename, or add missing annotation text. Local refresh/supplement actions do not call the model; nonempty drafts retain the normal automatic enhancement when opening the panel. Supplements stay in page memory and are cleared on chat/input switches. See [v0.4.0 verification](docs/v0.4.0-verification.md).
 
 [中文](README.md) · [Releases](https://github.com/Yangls24/prompt-spark/releases/latest) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
+
+![Compact panel rendered from the component with synthetic content](docs/compact-ui-preview.png)
 
 ![Companion UI in a standalone ProseMirror compatibility test](docs/desktop-preview.png)
 
@@ -40,9 +42,9 @@ Current composer image previews and available File objects are included by defau
 
 Choose **快速优化答复** or focus the input and press **Ctrl+Shift+Q** for minimal reply editing. Native question reply fields automatically select this mode. Instructions preserve choices, intent and uncertainty without inventing details. Review the result before applying; replies are never auto-submitted.
 
-Drag the title bar to move the panel; drag its bottom-right corner to resize. Focus its title bar and use arrows to move, Alt+arrows to resize, Shift for larger steps. Double-click the title bar or click **复位** to reset. Geometry stays inside the viewport and is held only in page memory.
+Drag the title bar to move the panel; drag its bottom-right corner to resize. Focus its title bar and use arrows to move, Alt+arrows to resize, Shift for larger steps. Double-click the title bar or choose **选项 → 复位窗口** to reset. Geometry stays inside the viewport and is held only in page memory.
 
-Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.4.0`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.4.0`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
+Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.4.1`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.4.1`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
 
 The companion injects UI through verified local-loopback CDP without modifying the Codex app bundle. This is an unofficial desktop integration and can require adaptation after app updates. CDP is a powerful local debugging connection, not an authenticated plugin UI API. Stopping the companion does not close an already-open app debugging port; quit Codex and reopen its original shortcut to leave companion mode completely.
 
@@ -89,7 +91,7 @@ Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-
 
 **Native-app acceptance is separate:** see [v0.4.0 verification](docs/v0.4.0-verification.md) for automated checks, synthetic API smoke tests and remaining live-app acceptance limits. Tests never edit or submit the user's real draft.
 
-Build output: `dist/prompt-spark-v0.4.0.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
+Build output: `dist/prompt-spark-v0.4.1.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
 
 Desktop integration research referenced [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) and [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer). Connector and UI code here were independently implemented.
 

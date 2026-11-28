@@ -14,7 +14,7 @@ try {
     $state = Read-SparkState $runtimeRoot
     $companionRunning = [bool](Test-SparkCompanion $state $companion)
     if ($Check) {
-        [pscustomobject]@{ version = '0.4.0'; appRunning = [bool]$processes.Count; debugReady = [bool]$connection; companionRunning = $companionRunning; status = $(if ($companionRunning) { $state.status } else { 'not-running' }); runtimeRoot = $runtimeRoot } | ConvertTo-Json
+        [pscustomobject]@{ version = '0.4.1'; appRunning = [bool]$processes.Count; debugReady = [bool]$connection; companionRunning = $companionRunning; status = $(if ($companionRunning) { $state.status } else { 'not-running' }); runtimeRoot = $runtimeRoot } | ConvertTo-Json
         exit 0
     }
     if ($companionRunning) { Show-SparkMessage 'Prompt Spark is already running. The star button appears beside the active chat input.' $NoDialog; exit 0 }

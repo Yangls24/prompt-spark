@@ -48,7 +48,7 @@ export async function readSavedThreadContext({ threadId, binary, signal }, { spa
     pending.set(id, { resolve, reject, timer }); child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
   try {
-    await call('initialize', { clientInfo: { name: 'prompt_spark_context', version: '0.4.0' }, capabilities: { experimentalApi: true } });
+    await call('initialize', { clientInfo: { name: 'prompt_spark_context', version: '0.4.1' }, capabilities: { experimentalApi: true } });
     child.stdin.write('{"jsonrpc":"2.0","method":"initialized"}\n');
     const meta = await call('thread/read', { threadId, includeTurns: false });
     if (meta.thread?.id !== threadId) throw new Error('返回的聊天身份不一致，已拒绝引用。');

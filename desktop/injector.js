@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.4.0';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.4.1';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
@@ -13,23 +13,24 @@
 .star{display:grid;place-items:center;width:var(--spark-control-size,28px);height:var(--spark-control-size,28px);padding:0;border-radius:50%;color:var(--spark-toolbar-ink,var(--muted));background:transparent;position:relative;border:1px solid transparent;transition:background .14s,color .14s,box-shadow .14s}
 .star svg{width:18px;height:18px;pointer-events:none}.star:hover,.star[aria-expanded=true]{color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 4%,transparent)}.star:active{background:var(--pressed)}
 .star:is(:hover,:focus-visible):after{content:'增强提示词';position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:5px 9px;background:#303030;border:1px solid #454545;color:#f5f5f5;font-size:11px;font-weight:500;line-height:1.5;white-space:nowrap;border-radius:7px;box-shadow:0 3px 10px #0002;pointer-events:none}
-.panel{position:fixed;pointer-events:auto;z-index:2147483646;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:auto;padding:21px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 16px 65px #0002;letter-spacing:normal;text-align:left}
+.panel{position:fixed;pointer-events:auto;z-index:2147483646;display:flex;flex-direction:column;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:hidden;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 16px 65px #0002;letter-spacing:normal;text-align:left}
 .head{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;font-weight:650;flex:1;margin:0}.close{width:28px;height:28px;border-radius:7px;font-size:22px;background:none;color:var(--muted)}.close:hover{background:var(--hover)}.sub{margin:4px 0 18px 41px;font-size:11px;color:var(--muted)}.row{display:flex;gap:10px;margin-bottom:16px}.field{flex:1;font-size:10px;color:var(--muted)}.field select{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface);font-size:12px}.label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px}.badge{border-radius:12px;background:var(--surface-soft);color:var(--muted);padding:1px 7px;font-size:9px}.original{max-height:74px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);font-size:11px}.preview{width:100%;min-height:172px;max-height:34vh;display:block;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);line-height:1.8;font-size:12px}.status{font-size:10px;line-height:1.7;color:var(--muted);min-height:34px;margin:10px 0}.status.error{color:#c55a47}.actions{display:flex;gap:8px}.btn{border-radius:8px;padding:10px 12px;font-size:11px;background:var(--surface-soft);color:var(--ink);white-space:nowrap}.btn:hover{filter:brightness(.96)}.primary{flex:1;background:var(--primary);color:var(--on-primary)}.footer{display:flex;justify-content:space-between;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 6px 30px #0002;font-size:11px}.link{background:none;color:var(--ink);padding:2px;font-size:11px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .panel{resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(320px,calc(100vh - 32px))}.head{cursor:grab;touch-action:none;user-select:none}.head:active{cursor:grabbing}.reset{font-size:11px;width:auto;padding:3px 6px;background:transparent;color:var(--muted);border-radius:6px}.reset:hover{background:var(--hover)}.reply-source{width:100%;min-height:72px;max-height:18vh;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--ink);font-size:12px;line-height:1.7;resize:vertical}.mode-row{margin-bottom:12px}.mode-help{font-size:11px;color:var(--muted);margin:4px 0 12px}.head:focus-visible{outline:1px solid var(--muted);outline-offset:4px}
 .context-view{margin-top:8px}.context-view>summary{cursor:pointer;color:var(--ink);padding:5px 0}.context-list{display:grid;gap:7px;margin:6px 0}.context-card{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.context-card>summary{cursor:pointer;overflow-wrap:anywhere;color:var(--ink)}.context-body{max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 inherit;margin:7px 0;user-select:text}.context-image{display:block;max-width:100%;max-height:320px;object-fit:contain;margin-top:8px}.context-field{display:block;width:100%;min-height:55px;margin:5px 0 8px;padding:7px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;resize:vertical}.context-action{background:var(--surface-soft);color:var(--ink);border-radius:6px;padding:5px 8px;margin:3px 6px 3px 0;font-size:11px}.context-note{margin:5px 0;overflow-wrap:anywhere}.context-card label{display:block;margin-top:7px;color:var(--ink)}
+.head,.bottom{flex:0 0 auto}.head{margin-bottom:14px}.content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 3px 2px 0;flex:1 1 auto}.mode-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}.mode-row .field{flex:1}.mode-row select{margin:0;padding:7px 9px;font-size:12px;background:var(--surface-soft)}.mode-row .options-toggle{padding:6px 9px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;font-size:11px}.options-toggle:hover,.options-toggle[aria-expanded=true]{background:var(--hover);color:var(--ink)}.options-section{padding:12px;background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}.options-section .row{margin:0 0 9px}.window-options{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:10px}.window-options .reset{padding:3px 0}.mode-help{font-size:11px;margin:0 0 8px}.source-view{font-size:11px;color:var(--muted);margin-bottom:10px}.source-view>summary{cursor:pointer;padding:2px 0}.count{float:right;font-size:10px}.source-view .original{margin:6px 0 0}.reply-source{min-height:62px;margin-bottom:10px}.label{font-size:11px}.preview{min-height:192px;max-height:44vh;font-size:12px}.context-view,.history-view{font-size:11px;color:var(--muted);margin:0;border-bottom:1px solid var(--line)}.context-view>summary,.history-view>summary{cursor:pointer;padding:9px 0;color:var(--ink)}.summary-meta{color:var(--muted);font-size:10px;margin-left:7px;overflow-wrap:anywhere}.context-view.has-gap>summary .summary-meta,.attachment-alert{color:#b76443}:host([data-theme=dark]) .context-view.has-gap>summary .summary-meta,:host([data-theme=dark]) .attachment-alert{color:#e5a184}.attachment-summary,.attachment-alert{font-size:11px;overflow-wrap:anywhere;margin:6px 0}.context-note{font-size:11px}.history-status{overflow-wrap:anywhere}.bottom{padding-top:10px}.status,.apply-reason{font-size:11px;line-height:1.6;min-height:0;margin:0 0 9px;overflow-wrap:anywhere;max-height:15vh;overflow:auto}.status:empty{display:none}.apply-reason{color:var(--muted)}.actions{gap:7px}.actions .btn{padding:9px 10px}.footer{border:0;margin-top:8px;padding:0;font-size:10px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.context-card[open]{margin-bottom:5px}summary:focus-visible{outline:2px solid #8b8b8b;outline-offset:2px;border-radius:3px}
 `;
   const host = document.createElement('div'); host.id = 'prompt-spark-desktop-panel';
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${style}</style><section class="panel" hidden role="dialog" aria-label="增强提示词" aria-modal="false">
-<div class="head" tabindex="0" title="拖动移动；方向键移动；Alt＋方向键调整大小；双击复位"><span class="mark">${spark}</span><h2>增强提示词</h2><button class="reset" type="button" aria-label="重置窗口位置和大小">复位</button><button class="close" type="button" aria-label="关闭">×</button></div><p class="sub">让想法更清楚，保留你的原意。</p>
-<label class="field mode-row">优化模式<select class="mode"><option value="enhance">增强提示词</option><option value="reply">快速优化答复</option></select></label><p class="mode-help">整理目标与约束，结合可读取的当前附件。</p>
-<div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div>
-<div class="label"><span>原始输入</span><span class="count"></span></div><p class="original"></p><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴你准备回复 GPT 的答复，仅整理表达，不添加信息。"></textarea><label class="label" for="spark-desktop-preview"><span>优化预览 · 可编辑</span><span class="badge">自己的模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="正在整理你的想法…"></textarea>
-<div class="attachment-info" style="font-size:11px;margin-top:10px;color:var(--muted)"><label><input class="include-attachments" type="checkbox" checked> 结合当前附件与注释（发送至已配置的模型 API）</label><div class="attachment-summary" aria-live="polite"></div><details class="context-view"><summary>查看附件正文与注释内容</summary><p class="context-note">展开、刷新和补充不额外调用模型。只读取当前输入区；勾选后，内容会随增强请求发送。</p><div class="context-list"></div><button type="button" class="context-action refresh-attachments">刷新查看</button><button type="button" class="context-action add-attachments">补充原文件／图片／文本</button></details><input class="attachment-files" type="file" multiple hidden><input class="attachment-replacement" type="file" hidden></div>
-<details class="history-view" style="font-size:11px;margin-top:12px;color:var(--muted)"><summary style="cursor:pointer">引用当前对话上下文 · 默认关闭</summary><p>只读取当前输入框所属聊天在本机保存的最近最多 4 轮，不调用原生侧聊天，不包含工具输出或内部推理。</p><button class="context-action history-read" type="button">读取当前对话记录</button><p class="history-status" role="status">尚未读取。先读取并检查内容，再勾选用于增强；不会自动携带整个聊天。</p><textarea class="context-field history-preview" readonly hidden aria-label="实际读取的对话上下文" style="height:160px"></textarea><label><input class="include-history" type="checkbox" disabled> 使用以上已读取背景（发送至配置的模型 API）</label></details>
-<p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" style="font-size:11px;color:var(--muted);margin:0 0 10px" hidden></p><div class="actions"><button class="btn regenerate" type="button">重新增强</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换输入框 ↗</button><button class="btn cancel" type="button" hidden>取消</button></div><div class="footer"><span>只处理当前草稿 · 不会自动发送</span><span>Prompt Spark</span></div></section>
+<div class="head" tabindex="0" title="拖动移动；方向键移动；Alt＋方向键调整大小；双击复位"><span class="mark">${spark}</span><h2>增强提示词</h2><button class="close" type="button" aria-label="关闭">×</button></div>
+<div class="content"><div class="mode-row"><label class="field"><span class="sr-only">优化模式</span><select class="mode"><option value="enhance">增强提示词</option><option value="reply">快速优化答复</option></select></label><button type="button" class="options-toggle" aria-expanded="false" aria-controls="spark-options">选项</button></div>
+<div class="options-section" id="spark-options" hidden><div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div><div class="window-options"><button class="reset" type="button" aria-label="重置窗口位置和大小">复位窗口</button><span>拖动标题移动 · 右下角缩放</span></div></div>
+<p class="mode-help" hidden>保留你的原意，只整理表达，不补充信息。</p><details class="source-view"><summary>原始输入<span class="count"></span></summary><p class="original"></p></details><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴准备回复的文字，再点“优化预览”。"></textarea><label class="label" for="spark-desktop-preview"><span>优化结果 · 可编辑</span><span class="badge" title="草稿及已勾选的参考内容发送至你配置的模型 API">模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="优化后的文字将显示在这里"></textarea>
+<details class="context-view"><summary>附件与注释<span class="summary-meta context-summary-text">无附件 · 可补充</span></summary><label><input class="include-attachments" type="checkbox" checked> 结合附件与注释（发送至配置的模型 API）</label><div class="attachment-summary"></div><p class="context-note">仅查看、刷新和补充不会调用模型。支持图片和 UTF-8 文本；PDF／Word 请补充文本或截图。单文件 ≤ 4 MiB，合计 ≤ 12 MiB，最多发送 8 项。</p><div class="context-list"></div><button type="button" class="context-action refresh-attachments">刷新查看</button><button type="button" class="context-action add-attachments">补充文件／图片</button></details><p class="attachment-alert" role="status" hidden></p><input class="attachment-files" type="file" multiple hidden><input class="attachment-replacement" type="file" hidden>
+<details class="history-view"><summary>当前对话上下文<span class="summary-meta history-summary">未引用</span></summary><p>只读取当前输入框所属聊天在本机保存的最近最多 4 轮，不调用原生侧聊天，不包含工具输出或内部推理。</p><button class="context-action history-read" type="button">读取当前对话记录</button><p class="history-status" role="status">先读取并检查内容，再勾选用于增强；不会自动携带整个聊天。</p><textarea class="context-field history-preview" readonly hidden aria-label="实际读取的对话上下文" style="height:160px"></textarea><label><input class="include-history" type="checkbox" disabled> 使用以上已读取背景（发送至配置的模型 API）</label></details></div>
+<div class="bottom"><p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" hidden></p><div class="actions"><button class="btn regenerate" type="button">优化预览</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换草稿</button><button class="btn primary cancel" type="button" hidden>取消优化</button></div><div class="footer"><span>替换后不会发送 · 支持撤销</span><span class="options-summary">自动识别 · 适度增强</span></div></div></section>
 <div class="toast" role="status" hidden><span></span><button class="link undo" type="button">撤销替换</button><button class="link dismiss" type="button" aria-label="关闭提示">×</button></div>`;
   document.documentElement.append(host);
   const $ = selector => root.querySelector(selector);
@@ -116,7 +117,10 @@
     });
     return special;
   }
-  function showStatus(message, error = false) { $('.status').textContent = message; $('.status').classList.toggle('error', error); }
+  function showStatus(message, error = false) {
+    $('.status').textContent = message; $('.status').classList.toggle('error', error);
+    updateButtons();
+  }
   function replacementReason() {
     if (writing) return '正在写入草稿，请稍候。';
     if (pending) return '正在读取附件或增强，请稍候。';
@@ -130,21 +134,29 @@
     const reason = replacementReason();
     $('.apply').disabled = !!reason;
     $('.apply').title = reason || '只替换文字，保留输入框外的附件，不会发送';
-    $('.apply-reason').textContent = reason; $('.apply-reason').hidden = !reason || !ready;
+    $('.apply-reason').textContent = reason; $('.apply-reason').hidden = !reason || !ready || $('.status').textContent === reason;
     $('.copy').disabled = !ready || !!pending || !preview.value.trim();
-    $('.regenerate').disabled = !!pending || writing;
-    $('.cancel').hidden = !pending;
+    $('.copy').hidden = !ready;
+    $('.apply').hidden = !ready;
+    $('.regenerate').disabled = !!pending || !!historyPending || writing;
+    $('.regenerate').hidden = !!pending || !!historyPending;
+    $('.regenerate').classList.toggle('primary', !ready);
+    $('.regenerate').textContent = ready ? '重新优化' : '优化预览';
+    $('.cancel').hidden = !pending && !historyPending;
+    $('.cancel').textContent = historyPending ? '取消读取' : '取消优化';
     $('.history-read').disabled = !!historyPending || writing;
     $('.include-history').disabled = !!historyPending || !historyData?.messages.length;
+    $('.history-summary').textContent = historyPending ? '正在读取…' : $('.include-history').checked && historyData?.messages.length ? `已引用 ${historyData.messages.length} 条 · 将发送至模型 API` : historyData?.messages.length ? '已读取 · 未引用' : '未引用';
+    $('.options-summary').textContent = $('.mode').value === 'reply' ? '保留原意 · 仅整理表达' : `${$('.scene').selectedOptions[0].textContent} · ${$('.strength').selectedOptions[0].textContent}`;
   }
   function send(payload) { try { request(JSON.stringify(payload)); } catch { pending = null; historyPending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
   function cancel() {
     if (pending) send({ type: 'CANCEL', requestId: pending });
-    if (historyPending) send({ type: 'CANCEL', requestId: historyPending });
+    if (historyPending) { send({ type: 'CANCEL', requestId: historyPending }); $('.history-status').textContent = '已取消读取；未引用当前对话。'; }
     historyPending = null;
     pending = null; panel.setAttribute('aria-busy', 'false'); updateButtons();
   }
-  function stale() { if (!panel.hidden && snapshot && !matches(snapshot) && !writing) { showStatus('草稿或当前聊天已变化。请重新增强，以免覆盖你的修改。', true); updateButtons(); } }
+  function stale() { if (!panel.hidden && (ready || pending) && snapshot && !matches(snapshot) && !writing) { showStatus('当前草稿、附件或聊天已变化，请重新增强后再替换。', true); updateButtons(); } }
   // Scope is the active composer only. Never scrape messages, other chats, or arbitrary file paths.
   const attachmentSelector = '[data-attachment],.composer-attachment-surface,[data-testid*="attachment"]';
   function attachmentNodes() { return composer ? [...composer.querySelectorAll(attachmentSelector)].filter(node => !node.parentElement?.closest(attachmentSelector)) : []; }
@@ -212,6 +224,10 @@
   function renderContext(items) {
     const gaps = items.filter(item => item.type === 'unavailable'), enabled = $('.include-attachments').checked;
     $('.attachment-summary').textContent = `${enabled ? '增强时将发送' : '仅本地查看，未勾选发送'}：${items.filter(item => item.type === 'image').length} 张图片、${items.filter(item => item.type === 'text' && item.kind !== 'annotation').length} 份文本、${items.filter(item => item.kind === 'annotation' && item.type === 'text').length} 项注释。${gaps.length ? `${gaps.length} 项无法读取，请展开查看缺口。` : ''}`;
+    $('.context-summary-text').textContent = items.length ? `${items.length} 项${gaps.length ? ` · ${gaps.length} 项未读取` : ''} · ${enabled ? '将发送至模型 API' : '仅本地查看'}` : '无附件 · 可补充';
+    $('.context-view').classList.toggle('has-gap', !!gaps.length);
+    $('.attachment-alert').hidden = !gaps.length;
+    $('.attachment-alert').textContent = gaps.length ? `${gaps.length} 项附件／注释内容未读取，可展开补充；优化结果不会包含未读取的正文。` : '';
     const list = $('.context-list'), opened = new Set([...list.children].filter(card => card.open).map(card => card._sparkSourceId)); list.replaceChildren();
     function body(card, label, text) { const heading = document.createElement('p'); heading.className = 'context-note'; heading.textContent = label; const pre = document.createElement('pre'); pre.className = 'context-body'; pre.textContent = text; card.append(heading, pre); }
     function action(card, label, fn) { const button = document.createElement('button'); button.type = 'button'; button.className = 'context-action'; button.textContent = label; button.addEventListener('click', fn); card.append(button); }
@@ -240,7 +256,7 @@
       const items = await collectAttachments();
       if (number !== contextReadNumber || target !== editor || fingerprint !== attachmentFingerprint()) return null;
       contextItems = items; renderContext(items); schedulePosition(); return items;
-    } catch (error) { if (number === contextReadNumber) { contextItems = []; $('.context-list').replaceChildren(); $('.attachment-summary').textContent = error.message; showStatus(error.message, true); } return null; }
+    } catch (error) { if (number === contextReadNumber) { contextItems = []; renderContext([]); $('.context-summary-text').textContent = '读取失败'; $('.context-view').classList.add('has-gap'); $('.attachment-summary').textContent = error.message; showStatus(error.message, true); } return null; }
   }
   const colorProbe = document.createElement('canvas'); colorProbe.width = colorProbe.height = 1;
   const colorContext = colorProbe.getContext('2d', { willReadFrequently: true });
@@ -303,7 +319,7 @@
       if (historyPending) cancel();
       historyData = null; $('.include-history').checked = false; $('.history-preview').value = ''; $('.history-preview').hidden = true; $('.history-status').textContent = '尚未读取当前聊天；切换聊天后不会沿用旧背景。';
       contextScope = scope; scopeEditor = editor; contextReadNumber++; contextItems = []; replacementTarget = null;
-      fileReplacements.clear(); annotationSupplements.clear(); $('.attachment-files').value = ''; $('.attachment-replacement').value = ''; $('.context-list').replaceChildren(); $('.attachment-summary').textContent = '展开“查看附件正文与注释内容”并刷新，或点击星光读取当前内容。';
+      fileReplacements.clear(); annotationSupplements.clear(); $('.attachment-files').value = ''; $('.attachment-replacement').value = ''; renderContext([]); updateButtons();
     }
     if (!editor) { placementReady = false; triggerHost.hidden = true; triggerHost.style.display = 'none'; return; }
     // The primary action becomes Stop during generation. Both states must reserve space.
@@ -350,8 +366,8 @@
     } catch (error) { if (pending === id) { cancel(); showStatus(error.message, true); } }
   }
   function syncMode() {
-    const reply = $('.mode').value === 'reply'; $('.reply-source').hidden = !reply; $('.original').hidden = reply; $('.scene').disabled = $('.strength').disabled = reply;
-    $('.head h2').textContent = reply ? '快速优化答复' : '增强提示词'; $('.mode-help').textContent = reply ? '只整理你的答复，不补充信息、不替你选择。可在下方编辑准备回复的文字，再重新增强。' : '整理目标与约束，结合可读取的当前附件。';
+    const reply = $('.mode').value === 'reply'; $('.reply-source').hidden = !reply; $('.source-view').hidden = reply; $('.mode-help').hidden = !reply; $('.scene').disabled = $('.strength').disabled = reply;
+    $('.head h2').textContent = reply ? '快速优化答复' : '增强提示词';
   }
   function open(quick = false) { discover(); if (!editor) return; if (quick || composer.matches('[data-request-input-activity-root]')) $('.mode').value = 'reply'; $('.reply-source').value = read(editor); syncMode(); panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.head').focus({ preventScroll: true }); }
   function close() { cancel(); panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (triggerHost.isConnected) trigger.focus({ preventScroll: true }); }
@@ -381,6 +397,8 @@
   on(trigger, 'click', event => { if (event.isTrusted) panel.hidden ? open() : close(); });
   on($('.close[aria-label="关闭"]'), 'click', close);
   on($('.reset'), 'click', resetPanel);
+  on($('.options-toggle'), 'click', () => { const open = $('.options-section').hidden; $('.options-section').hidden = !open; $('.options-toggle').setAttribute('aria-expanded', String(open)); schedulePosition(); });
+  for (const details of [$('.source-view'), $('.context-view'), $('.history-view')]) on(details, 'toggle', schedulePosition);
   on($('.head'), 'dblclick', event => { if (!event.target.closest('button')) resetPanel(); });
   on($('.head'), 'pointerdown', event => {
     if (event.button !== 0 || event.target.closest('button')) return;
@@ -399,8 +417,8 @@
   const panelResize = new ResizeObserver(() => { if (!panel.hidden) { clampPanel(); schedulePosition(); } }); panelResize.observe(panel);
   on($('.regenerate'), 'click', event => { if (event.isTrusted) generate(); });
   on($('.cancel'), 'click', () => { cancel(); ready = false; showStatus('已取消，原始草稿未改变。'); updateButtons(); });
-  for (const field of [$('.scene'), $('.strength')]) on(field, 'change', () => { cancel(); ready = false; showStatus('选项已更新，请点击“重新增强”。'); updateButtons(); });
-  on($('.mode'), 'change', () => { cancel(); ready = false; if ($('.mode').value === 'reply') $('.reply-source').value = read(editor); syncMode(); showStatus('模式已切换，请点击“重新增强”。'); updateButtons(); schedulePosition(); });
+  for (const field of [$('.scene'), $('.strength')]) on(field, 'change', () => { cancel(); ready = false; showStatus('选项已更新，点击“优化预览”应用。'); updateButtons(); });
+  on($('.mode'), 'change', () => { cancel(); ready = false; if ($('.mode').value === 'reply') $('.reply-source').value = read(editor); syncMode(); showStatus('模式已切换，点击“优化预览”继续。'); updateButtons(); schedulePosition(); });
   on($('.reply-source'), 'input', () => { cancel(); ready = false; showStatus('答复已修改，请重新增强。'); updateButtons(); });
   on($('.include-attachments'), 'change', () => { invalidateContext(); renderContext(contextItems); });
   on($('.attachment-files'), 'change', () => { invalidateContext(); refreshContext(); });
@@ -411,6 +429,7 @@
     if (!event.isTrusted) return;
     discover(); cancel(); ready = false; historyData = null; $('.include-history').checked = false; $('.history-preview').value = ''; $('.history-preview').hidden = true;
     historyPending = `${Date.now()}-${++requestNumber}`; $('.history-status').textContent = '正在读取当前聊天的已保存记录；不会创建侧聊天或调用模型。'; updateButtons();
+    showStatus('正在读取当前对话记录…');
     send({ type: 'READ_CONTEXT', requestId: historyPending });
   });
   on($('.include-history'), 'change', () => { cancel(); ready = false; showStatus('上下文引用已更新，请重新增强。'); updateButtons(); });
@@ -451,10 +470,11 @@
     deliverContext(message) {
       if (message?.requestId !== historyPending) return;
       historyPending = null;
-      if (message.error) { historyData = null; $('.history-status').textContent = message.error; }
+      if (message.error) { historyData = null; $('.history-status').textContent = message.error; showStatus(message.error, true); }
       else if (message.result?.contextId && Array.isArray(message.result.messages)) {
         historyData = message.result; $('.history-status').textContent = historyData.scope + (historyData.messages.length ? '请检查后勾选引用，再重新增强。' : '当前没有可用的已完成对话文字。');
         $('.history-preview').value = historyData.messages.map(message => `${message.role === 'user' ? '用户' : '助手'}：${message.text}`).join('\n\n'); $('.history-preview').hidden = !historyData.messages.length;
+        showStatus(historyData.messages.length ? '对话记录已读取，检查后勾选引用。' : '当前没有可用的已完成对话文字。');
       }
       updateButtons(); schedulePosition();
     },
@@ -464,9 +484,8 @@
       if (message.error) { ready = false; showStatus(message.error, true); }
       else if (typeof message.result?.text === 'string' && message.result.text.trim() && message.result.text.length <= 40000) {
         preview.value = message.result.text; ready = true;
-        if (!matches(snapshot)) showStatus('草稿或聊天已变化。请重新增强后再替换。', true);
-        else if (hasSpecialContent(snapshot.editor)) showStatus('增强已完成；请查看下方无法替换的具体原因。');
-        else showStatus('请检查增强稿，可继续编辑，再替换到输入框。');
+        if (!matches(snapshot)) showStatus('当前草稿、附件或聊天已变化，请重新增强后再替换。', true);
+        else showStatus('');
       } else { ready = false; showStatus('模型没有返回有效内容，请重试。', true); }
       updateButtons(); schedulePosition();
     },
