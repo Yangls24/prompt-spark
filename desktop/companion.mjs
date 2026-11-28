@@ -12,7 +12,7 @@ import { readComposerContext, getComposerThreadIdentity } from './composer-conte
 import { createSavedThreadContextReader } from './thread-context.mjs';
 import { validateReferenceContext } from '../plugin/src/reference-context.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 const BINDING = '__promptSparkDesktopRequest';
 const STATE = '__PROMPT_SPARK_DESKTOP__';
 const SCENES = new Set(['auto', 'general', 'writing', 'coding', 'learning', 'analysis']);

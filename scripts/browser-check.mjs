@@ -71,10 +71,29 @@ try {
   const showOptions = async () => { if (!(await panel.locator('.options-section').isVisible())) await panel.locator('.options-toggle').click(); };
   const showHistory = async () => { if (!(await panel.locator('.history-view').evaluate(el=>el.open))) await panel.locator('.history-view > summary').click(); };
   const waitContextRead = async () => { await page.waitForFunction(()=>!document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.history-read').disabled); };
+  const closePanel = async () => { if (await panel.locator('.panel').isVisible()) await panel.locator('.close').click(); };
+  const modelHeld = async () => page.evaluate(()=>window.fixtureHeldDeliveries.filter(item=>item.method==='deliver'));
+  const waitHeld = async count => page.waitForFunction(expected=>window.fixtureHeldDeliveries.filter(item=>item.method==='deliver').length>=expected,count);
+  const releaseModel = async (index, override) => page.evaluate(({index,override})=>{
+    const message=window.fixtureHeldDeliveries.filter(item=>item.method==='deliver')[index].message;
+    window.fixtureOriginalDeliver({...message,...override});
+  },{index,override});
   async function check(name, fn) { await fn(); results.push(name); console.log(`PASS ${name}`); }
   await check('injection adds exactly one toolbar button and keeps sibling attachment', async () => {
     await button.waitFor(); assert.equal(await page.locator('#prompt-spark-desktop-button').count(), 1); assert.equal(await page.locator('[data-attachment]').count(), 1);
     assert.equal(await button.evaluate(el => el.getRootNode().host.parentElement.className), 'toolbar');
+    // Hold real fixture callbacks before applying them, then replay exact request IDs
+    // to exercise UI race handling even when the backend has already cancelled a job.
+    await page.evaluate(()=>{
+      const api=window.__PROMPT_SPARK_DESKTOP__;window.fixtureHeldDeliveries=[];window.fixtureHoldModel=false;window.fixtureHoldContext=false;
+      for(const method of ['deliver','deliverContext']){
+        const original=api[method].bind(api);window[method==='deliver'?'fixtureOriginalDeliver':'fixtureOriginalContext']=original;
+        api[method]=message=>{
+          if(method==='deliver'?window.fixtureHoldModel:window.fixtureHoldContext){window.fixtureHeldDeliveries.push({method,message:structuredClone(message)});return;}
+          return original(message);
+        };
+      }
+    });
   });
   await check('Stop action and model controls reserve separate toolbar space at narrow widths', async () => {
     await page.locator('.toolbar').evaluate(toolbar => { const action = toolbar.querySelector('button'); action.type = 'button'; action.setAttribute('aria-label', '停止'); const model = document.createElement('button'); model.type = 'button'; model.className = 'model-control'; model.textContent = '6.1 Sol 高'; model.style.cssText = 'width:100px;flex-shrink:0;font-size:12px'; toolbar.insertBefore(model, toolbar.firstChild); });
@@ -191,12 +210,13 @@ try {
     assert.equal(await draft(), enhanced + '\n\n请保持简洁。', await status.innerText());
     assert.equal(await page.evaluate(() => window.controlledValue), enhanced + '\n\n请保持简洁。');
     await panel.locator('.undo').click(); await page.waitForTimeout(180); assert.equal(await draft(), original);
+    assert.equal(await panel.locator('.toast').isVisible(),false,'Successful undo removes obsolete replacement feedback');
     assert.equal(await page.locator('[data-attachment]').count(), 1); assert.equal(await page.evaluate(() => window.submitted), 0);
   });
   await check('draft edits after preview block replacement', async () => {
     await open(); await editor.fill('用户刚刚写下的新内容'); await page.waitForTimeout(180); assert.equal(await apply.isDisabled(), true);
     assert.equal(await panel.locator('.apply-reason').isVisible(), false, 'Do not repeat the stale-draft warning');
-    assert.equal(await panel.locator('.regenerate').evaluate(el=>el.classList.contains('primary')),true);assert.equal(await panel.locator('.copy').isEnabled(),true);
+    assert.equal(await panel.locator('.regenerate').evaluate(el=>el.classList.contains('primary')),true);assert.equal(await panel.locator('.copy').isDisabled(),true);assert.equal(await preview.inputValue(),'');
     assert.match(await status.innerText(), /变化/); await panel.locator('.close').click(); await editor.fill(original);
   });
   await check('late results cannot overwrite edits made during API request', async () => {
@@ -204,10 +224,92 @@ try {
     await page.waitForTimeout(1050); assert.equal(await apply.isDisabled(), true); assert.equal(await draft(), '请求期间的新内容');
     await panel.locator('.close').click(); await editor.fill(original); responseMode = 'normal';
   });
+  await check('clearing or changing text clears old preview, synchronizes source and makes empty enhancement local-only', async () => {
+    await open();await preview.fill('仅属于第一段输入的已编辑结果');await editor.fill('');await page.waitForTimeout(180);
+    assert.equal(await preview.inputValue(),'');assert.equal(await panel.locator('.count').textContent(),'0 字符');
+    assert.equal(await panel.locator('.copy').isDisabled(),true);assert.equal(await apply.isDisabled(),true);
+    assert.equal(await panel.locator('.preview').evaluate(el=>el.readOnly),false);
+    const before=requests.length,readsBefore=contextReads.length;
+    if(await panel.locator('.regenerate').isEnabled())await panel.locator('.regenerate').click();
+    await page.waitForTimeout(180);assert.equal(requests.length,before);assert.equal(contextReads.length,readsBefore);assert.equal(await preview.inputValue(),'');
+    await editor.fill('第二段输入：只整理表达');await page.waitForTimeout(180);
+    assert.equal(await preview.inputValue(),'');assert.equal(await panel.locator('.count').textContent(),`${'第二段输入：只整理表达'.length} 字符`);
+    assert.equal(await panel.locator('.original').textContent(),'第二段输入：只整理表达');
+    await panel.locator('.regenerate').click();await waitReady();assert.equal(requests.at(-1).messages[1].content[0].text,'第二段输入：只整理表达');
+    await closePanel();await editor.fill(original);
+  });
+  await check('late exact request callbacks cannot change a newer source loading, error or result state', async () => {
+    await page.evaluate(()=>{window.fixtureHeldDeliveries=[];window.fixtureHoldModel=true;});
+    await button.click();await waitHeld(1);const old=(await modelHeld())[0].message;
+    await editor.fill('新文本 B：准备重新优化');await page.waitForTimeout(180);
+    assert.equal(await preview.inputValue(),'');await panel.locator('.regenerate').click();await waitHeld(2);
+    const loading=await status.innerText();assert.equal(await preview.evaluate(el=>el.readOnly),true);
+    await releaseModel(0,{error:'旧请求错误，不得覆盖新请求',result:undefined});
+    assert.equal(await status.innerText(),loading);assert.equal(await preview.evaluate(el=>el.readOnly),true);assert.equal(await apply.isDisabled(),true);
+    await releaseModel(1,{error:'新文本 B 的当前请求失败',result:undefined});
+    assert.match(await status.innerText(),/新文本 B 的当前请求失败/);assert.equal(await preview.inputValue(),'');
+    await releaseModel(0,{result:{text:'旧文本 A 的迟到结果'},error:undefined});
+    assert.match(await status.innerText(),/新文本 B 的当前请求失败/);assert.equal(await preview.inputValue(),'');
+    await panel.locator('.regenerate').click();await waitHeld(3);await releaseModel(2,{result:{text:'只属于 B 的有效结果'},error:undefined});await waitReady();
+    await releaseModel(0,{result:{text:'旧文本 A 的再次迟到结果'},error:undefined});
+    assert.equal(await preview.inputValue(),'只属于 B 的有效结果');assert.equal(await apply.isEnabled(),true);
+    assert.ok(old.requestId);await page.evaluate(()=>window.fixtureHoldModel=false);await closePanel();await editor.fill(original);
+  });
+  await check('programmatic source changes and synchronous A-B-A changes reject held responses without input events', async () => {
+    await page.evaluate(()=>{window.fixtureHeldDeliveries=[];window.fixtureHoldModel=true;});await button.click();await waitHeld(1);
+    await page.evaluate(()=>{
+      window.setDraftText('程序切换到另一段文字');
+      const message=window.fixtureHeldDeliveries.find(item=>item.method==='deliver').message;
+      window.fixtureOriginalDeliver({...message,result:{text:'不得写入另一段文字的旧结果'}});
+    });
+    await page.waitForTimeout(180);assert.equal(await preview.inputValue(),'');assert.equal(await apply.isDisabled(),true);
+    assert.equal(await panel.locator('.original').textContent(),'程序切换到另一段文字');
+    await page.evaluate(text=>window.setDraftText(text),original);await page.waitForTimeout(180);
+    await panel.locator('.regenerate').click();await waitHeld(2);
+    await page.evaluate(text=>{
+      window.setDraftText('同步中间文本 B');window.setDraftText(text);
+      const message=window.fixtureHeldDeliveries.filter(item=>item.method==='deliver')[1].message;
+      window.fixtureOriginalDeliver({...message,result:{text:'ABA 不得复活的旧结果'}});
+    },original);
+    await page.waitForTimeout(180);assert.equal(await preview.inputValue(),'');assert.equal(await panel.locator('.copy').isDisabled(),true);assert.equal(await apply.isDisabled(),true);
+    await page.evaluate(()=>window.fixtureHoldModel=false);await closePanel();await editor.fill(original);
+  });
+  await check('empty input discards late context completion without model calls or stale feedback', async () => {
+    await page.evaluate(()=>{window.fixtureHeldDeliveries=[];window.fixtureHoldContext=true;});const before=requests.length;
+    await button.click();await page.waitForFunction(()=>window.fixtureHeldDeliveries.some(item=>item.method==='deliverContext'));
+    await editor.fill('');await page.waitForTimeout(100);const emptyStatus=await status.innerText();
+    await page.evaluate(()=>window.fixtureOriginalContext(window.fixtureHeldDeliveries.find(item=>item.method==='deliverContext').message));
+    await page.waitForTimeout(180);assert.equal(requests.length,before);assert.equal(await preview.inputValue(),'');assert.equal(await status.innerText(),emptyStatus);
+    assert.equal(await panel.locator('.count').textContent(),'0 字符');assert.equal(await panel.locator('.history-preview').inputValue(),'');
+    assert.equal(await panel.locator('.history-preview').evaluate(el=>el.hidden),true);assert.equal(await panel.locator('.cancel').isVisible(),false);
+    await page.evaluate(()=>window.fixtureHoldContext=false);await closePanel();await editor.fill(original);
+  });
+  await check('unchanged replacement keeps a truthful undo entry and successful undo removes the toast', async () => {
+    await open();await apply.click();await page.waitForTimeout(180);await editor.focus();await page.waitForTimeout(1200);
+    assert.equal(await draft(),enhanced);assert.equal(await panel.locator('.toast').isVisible(),true);assert.equal(await panel.locator('.undo').isVisible(),true);
+    assert.equal(await panel.locator('.toast span').textContent(),'已替换草稿，尚未发送');
+    await panel.locator('.undo').click();await page.waitForTimeout(180);assert.equal(await draft(),original);assert.equal(await panel.locator('.toast').isVisible(),false);
+  });
+  await check('actual undo rejection is explicit, preserves unchanged draft and allows a valid retry', async () => {
+    await open();await apply.click();await page.waitForTimeout(180);
+    await page.evaluate(()=>{window.fixtureExecCommand=document.execCommand;document.execCommand=function(command,...args){return command==='insertText'?false:window.fixtureExecCommand.call(this,command,...args);};});
+    await panel.locator('.undo').click();await page.waitForTimeout(100);assert.equal(await draft(),enhanced);
+    assert.match(await panel.locator('.toast span').textContent(),/撤销失败/);assert.ok(!(await panel.locator('.toast span').textContent()).includes('已替换草稿，尚未发送'));
+    assert.equal(await panel.locator('.undo').isVisible(),true);
+    await page.evaluate(()=>document.execCommand=window.fixtureExecCommand);await panel.locator('.undo').click();await page.waitForTimeout(180);
+    assert.equal(await draft(),original);assert.equal(await panel.locator('.toast').isVisible(),false);
+  });
   await check('undo refuses to overwrite subsequent user changes', async () => {
     await open(); await apply.click(); await page.waitForTimeout(160); await editor.fill('替换后的人工修改');
-    await panel.locator('.undo').click(); assert.equal(await draft(), '替换后的人工修改');
-    assert.match(await panel.locator('.toast span').innerText(), /停止撤销/); await editor.fill(original);
+    await page.waitForTimeout(180);assert.equal(await draft(), '替换后的人工修改');assert.equal(await panel.locator('.undo').isVisible(),false);
+    assert.match(await panel.locator('.toast span').innerText(), /已变化|失效|停止/);assert.ok(!(await panel.locator('.toast span').innerText()).includes('已替换草稿，尚未发送'));
+    await panel.locator('.dismiss').click();await editor.fill(original);
+  });
+  await check('switching chat invalidates a replacement toast without implying an attempted undo', async () => {
+    await open();await apply.click();await page.waitForTimeout(180);
+    await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','aaaaaaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));await page.waitForTimeout(1100);
+    assert.equal(await panel.locator('.toast').isVisible(),false);assert.equal(await panel.locator('.undo').isVisible(),false);assert.equal(await draft(),enhanced);
+    await page.locator('[data-testid=composer]').evaluate((el,id)=>el.setAttribute('data-thread-id',id),fixtureThreadId);await editor.fill(original);await page.waitForTimeout(180);
   });
   await check('route changes invalidate current preview', async () => {
     await open(); await page.evaluate(() => history.pushState({}, '', '/another-chat')); await page.waitForTimeout(1100);
@@ -239,6 +341,7 @@ try {
     assert.equal(await page.evaluate(() => window.promptWasExecuted === true), false); await panel.locator('.close').click(); await page.evaluate(text => window.setDraftText(text), original);
   });
   await check('API authentication failures preserve draft and do not echo provider error bodies', async () => {
+    await open();await preview.fill('属于当前原始输入的手工编辑预览');await closePanel();
     const priorResult=await preview.inputValue();responseMode = 'error'; await button.click(); await page.waitForFunction(()=>document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.status').textContent.includes('拒绝访问')); assert.equal(await apply.isDisabled(), true);
     assert.match(await status.innerText(), /拒绝访问/); assert.ok(!(await status.innerText()).includes('provider secret')); assert.equal(await draft(), original);
     assert.equal(await preview.inputValue(),priorResult);assert.equal(await panel.locator('.copy').isEnabled(),true,'An earlier result remains available to copy after a failed retry');
@@ -331,6 +434,7 @@ try {
   await check('viewing an accessible native File with empty draft calls no model and never executes markup', async () => {
     await page.locator('[data-attachment]').evaluate(node=>{node.textContent='safe.md';node.__reactFiber$sparkFixture={memoizedProps:{file:new File(['<img src=x onerror="window.contextExecuted=true">\n正文可见'], 'safe.md',{type:'text/markdown'})},return:null};});
     await page.evaluate(()=>window.setDraftText(''));const before=requests.length,readsBefore=contextReads.length;await button.click();await page.waitForTimeout(180);await showContext();const card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/正文可见/);assert.equal(await card.locator('img').count(),0);assert.equal(requests.length,before);assert.equal(contextReads.length,readsBefore);assert.equal(await page.evaluate(()=>window.contextExecuted===true),false);
+    assert.equal(await preview.inputValue(),'');assert.equal(await panel.locator('.copy').isDisabled(),true);assert.equal(await apply.isDisabled(),true);assert.equal(await panel.locator('.count').textContent(),'0 字符');
     await panel.locator('.refresh-attachments').click();await page.waitForTimeout(150);assert.equal(requests.length,before);await panel.locator('.close').click();await page.evaluate(text=>window.setDraftText(text),original);
   });
   await check('manual file and annotation supplements do not leak across chats', async () => {
@@ -344,6 +448,15 @@ try {
     const messages=requests.at(-1).messages;assert.match(messages[0].content,/不擅自替用户选择/);assert.equal(messages[1].content[0].text,'大概第二个吧，但时间还没定');assert.equal(await draft(),original);
     await panel.locator('.close').click();
   });
+  await check('clearing the editable reply clears its preview and source count and does not send an empty reply', async () => {
+    await editor.focus();await page.keyboard.press('Control+Shift+Q');await waitReady();
+    await panel.locator('.reply-source').fill('');await page.waitForTimeout(100);
+    assert.equal(await preview.inputValue(),'');assert.equal(await panel.locator('.count').textContent(),'0 字符');assert.equal(await panel.locator('.copy').isDisabled(),true);assert.equal(await apply.isDisabled(),true);
+    const before=requests.length,readsBefore=contextReads.length;if(await panel.locator('.regenerate').isEnabled())await panel.locator('.regenerate').click();await page.waitForTimeout(180);
+    assert.equal(requests.length,before);assert.equal(contextReads.length,readsBefore);assert.equal(await preview.inputValue(),'');
+    await panel.locator('.reply-source').fill('仍未决定，请保留这个意思');assert.equal(await panel.locator('.count').textContent(),`${'仍未决定，请保留这个意思'.length} 字符`);
+    await panel.locator('.regenerate').click();await waitReady();assert.equal(requests.at(-1).messages[1].content[0].text,'仍未决定，请保留这个意思');await closePanel();
+  });
   await check('panel drags, stays put, resizes with keyboard, clamps to viewport and resets', async () => {
     await open();const surface=panel.locator('.panel'),head=panel.locator('.head'),first=await surface.boundingBox(),h=await head.boundingBox();
     await page.mouse.move(h.x+80,h.y+10);await page.mouse.down();await page.mouse.move(h.x+30,h.y+45,{steps:6});await page.mouse.up();
@@ -354,6 +467,25 @@ try {
     assert.ok((await surface.boundingBox()).width>resized.width);
     await page.setViewportSize({width:390,height:650});await page.waitForTimeout(250);const small=await surface.boundingBox();assert.ok(small.x>=0&&small.y>=0&&small.x+small.width<=390&&small.y+small.height<=650);
     await showOptions();await panel.locator('.reset').click();await page.setViewportSize({width:1180,height:900});await page.waitForTimeout(250);assert.equal(Math.round((await surface.boundingBox()).width),460);await panel.locator('.close').click();
+  });
+  await check('large manual size does not leave an empty flex gap after content collapses or input clears', async () => {
+    await open();if(await panel.locator('.mode').inputValue()!=='enhance'){await panel.locator('.mode').selectOption('enhance');await panel.locator('.regenerate').click();await waitReady();}
+    await showContext();await showHistory();await expandCard(panel.locator('.context-card'));
+    const surface=panel.locator('.panel'),head=panel.locator('.head');await head.focus();
+    for(let i=0;i<5;i++)await page.keyboard.press('Alt+Shift+ArrowDown');
+    const expanded=await surface.boundingBox();
+    await panel.locator('.context-view > summary').click();await panel.locator('.history-view > summary').click();
+    if(await panel.locator('.options-section').isVisible())await panel.locator('.options-toggle').click();
+    await editor.fill('');await page.waitForTimeout(250);
+    const collapsed=await surface.boundingBox();assert.ok(collapsed.height<expanded.height-40,'Content shrink should reduce a formerly tall panel');
+    const gap=await panel.locator('.content').evaluate(el=>{const bottom=Math.max(...Array.from(el.children).filter(child=>child.getBoundingClientRect().height>0).map(child=>child.getBoundingClientRect().bottom));return el.getBoundingClientRect().bottom-bottom;});
+    assert.ok(gap<=12,`No large empty region between the last content and fixed actions (gap ${gap})`);
+    await surface.screenshot({path:fileURLToPath(new URL('../docs/lifecycle-empty-preview.png',import.meta.url))});
+    await page.locator('[data-testid=composer]').evaluate(el=>el.style.cssText='position:fixed;bottom:12px;left:12px;width:calc(100vw - 24px);box-sizing:border-box');
+    await page.setViewportSize({width:390,height:480});await page.waitForTimeout(200);const action=await apply.boundingBox();
+    assert.ok(action.y>=0&&action.y+action.height<=480);assert.ok((await panel.locator('.content').boundingBox()).height>0);
+    await page.setViewportSize({width:1180,height:900});await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('style'));await showOptions();await panel.locator('.reset').click();
+    await closePanel();await editor.fill(original);
   });
   await check('native question reply field gets quick mode and replacement targets only that field', async () => {
     await page.evaluate(()=>{const card=document.createElement('section');card.setAttribute('data-request-input-activity-root','request-1');card.style.cssText='position:fixed;top:15px;left:35px;width:750px;background:white;padding:12px;z-index:20';card.innerHTML='<p>请选择你的方案</p><div data-request-input-other-row style="display:flex;gap:8px"><input type="text" aria-label="其他答复" style="flex:1;min-width:100px;height:36px"><button type="button">发送</button></div>';document.body.append(card);card.querySelector('input').value='第二个，不过还没有确定';window.questionSubmitted=0;card.querySelector('button').onclick=()=>window.questionSubmitted++;});

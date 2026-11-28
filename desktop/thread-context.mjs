@@ -47,7 +47,7 @@ function createTransport(binary, { spawnImpl, timeoutMs }) {
     const id = ++sequence, timer = setTimeout(() => stop(new Error('读取上下文超时，请重试。')), timeoutMs);
     pending.set(id, { resolve, reject, timer }); child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
-  const ready = call('initialize', { clientInfo: { name: 'prompt_spark_context', version: '0.5.0' }, capabilities: { experimentalApi: true } }).then(() => {
+  const ready = call('initialize', { clientInfo: { name: 'prompt_spark_context', version: '0.5.1' }, capabilities: { experimentalApi: true } }).then(() => {
     child.stdin.write('{"jsonrpc":"2.0","method":"initialized"}\n');
   });
   return { ready, call, stop, get closed() { return closed; }, resetBudget() { bytes = 0; } };

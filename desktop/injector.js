@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.5.0';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.5.1';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
@@ -11,7 +11,7 @@
 :host([data-theme=dark]){--surface:#292929;--surface-soft:#313131;--ink:#ececec;--muted:#aaa;--line:#444;--hover:#3a3a3a;--pressed:#424242;--primary:#ededed;--on-primary:#242424;--warning:#e5ad88;--error:#f29a8f;color-scheme:dark}
 *{box-sizing:border-box}button,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:default}button,textarea,select{transition:border-color .12s,background .12s,color .12s}button:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #8c9daa;outline-offset:2px}[hidden]{display:none!important}svg{display:block;width:18px;height:18px;pointer-events:none}
 .star{display:grid;place-items:center;width:var(--spark-control-size,28px);height:var(--spark-control-size,28px);padding:0;border-radius:50%;color:var(--spark-toolbar-ink,var(--muted));background:transparent;position:relative;border:1px solid transparent}.star:hover,.star[aria-expanded=true]{color:var(--ink);background:var(--hover)}.star:active{background:var(--pressed)}.star:is(:hover,:focus-visible):after{content:'增强提示词';position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:5px 9px;background:#303030;border:1px solid #454545;color:#f5f5f5;font-size:11px;white-space:nowrap;border-radius:7px;box-shadow:0 3px 10px #0002;pointer-events:none}
-.panel{position:fixed;pointer-events:auto;z-index:2147483646;display:flex;flex-direction:column;width:460px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:hidden;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 18px 65px #0003;letter-spacing:normal;text-align:left;resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(360px,calc(100vh - 32px))}
+.panel{position:fixed;pointer-events:auto;z-index:2147483646;display:flex;flex-direction:column;width:460px;max-width:calc(100vw - 24px);max-height:min(var(--spark-height-limit,100000px),calc(100vh - 32px));overflow:hidden;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 18px 65px #0003;letter-spacing:normal;text-align:left;resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(360px,calc(100vh - 32px))}
 .head{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-bottom:16px;cursor:grab;touch-action:none;user-select:none}.head:active{cursor:grabbing}.head:focus-visible{outline:2px solid #8c9daa;outline-offset:3px;border-radius:8px}.mark{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;line-height:1.4;font-weight:620;flex:1;margin:0}.close,.icon-button{display:grid;place-items:center;padding:0;width:32px;height:32px;flex:0 0 32px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted)}.close svg,.icon-button svg{width:16px;height:16px}.close:hover,.icon-button:hover{background:var(--hover);color:var(--ink)}
 .content :is(button,select,textarea,summary):focus-visible{outline-offset:-2px}select:focus-visible{border-color:#8c9daa}.content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px;flex:1 1 auto}.mode-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}.field{display:block;flex:1;min-width:0;font-size:11px;color:var(--muted)}select{display:block;width:100%;height:36px;margin-top:6px;padding:6px 30px 6px 10px;appearance:none;border:1px solid var(--line);border-radius:8px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23949494' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--ink);font-size:12px}.mode{margin:0;background-color:var(--surface-soft)}.options-toggle{display:flex;align-items:center;gap:5px;min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:11px}.options-toggle:hover,.options-toggle[aria-expanded=true]{background:var(--surface-soft);color:var(--ink)}.options-toggle svg{width:13px;height:13px;transition:transform .12s}.options-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 .options-section{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);margin-bottom:14px}.row{display:flex;gap:12px}.window-options{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:10px;color:var(--muted)}.reset,.link{border:0;background:transparent;color:var(--muted);padding:2px 0;font-size:11px}.reset:hover,.link:hover{color:var(--ink);text-decoration:underline}.mode-help{font-size:11px;color:var(--muted);margin:0 0 8px}
@@ -43,11 +43,12 @@
   const trigger = triggerRoot.querySelector('button');
   let editor = null, composer = null, snapshot = null, previous = null, pending = null, ready = false, writing = false;
   let destroyed = false, discoveryTimer = null, positionFrame = 0, requestNumber = 0, placementReady = false;
-  let manualPosition = false, moving = null;
+  let manualPosition = false, moving = null, resizingPanel = false;
   let contextReadNumber = 0, contextItems = [], replacementTarget = null, contextScope = null, scopeEditor = null;
   const fileReplacements = new Map(), annotationSupplements = new Map();
   let historyPending = null, historyData = null, historyWaiter = null, historyTimer = null;
   let historyFailure = '', historyAttempted = false, activeTiming = null, uiReadyMs = 0;
+  let sourceState = null, sourceRevision = 0, activeGeneration = null;
   const disposers = [];
   function on(node, name, callback, options) { node.addEventListener(name, callback, options); disposers.push(() => node.removeEventListener(name, callback, options)); }
   function route() { return location.pathname + location.search + location.hash; }
@@ -110,6 +111,52 @@
       editor === saved.editor && composer === saved.composer && eligible(saved.editor) && conversationKey(saved.editor) === saved.conversation && read(saved.editor) === saved.text &&
       (saved.html === null || saved.editor.innerHTML === saved.html) && saved.attachments === attachmentFingerprint() && saved.question === questionIdentity();
   }
+  function sameSource(a, b) {
+    return a === b || !!a && !!b && ['editor','composer','text','html','attachments','question','route','conversation','mode','replyText'].every(key => a[key] === b[key]);
+  }
+  function currentSource() {
+    if (!editor?.isConnected || !composer?.isConnected) return null;
+    return { ...takeSnapshot(), mode: $('.mode').value, replyText: $('.mode').value === 'reply' ? $('.reply-source').value : null };
+  }
+  function updateSourceLabels(source = currentSource()) {
+    const text = source?.mode === 'reply' ? source.replyText : source?.text || '';
+    $('.original').textContent = source?.text || '还没有输入内容';
+    $('.count').textContent = `${text.length.toLocaleString()} 字符`;
+  }
+  function syncSource({ force = false, message = '当前草稿、附件或聊天已变化，请重新增强后再替换。' } = {}) {
+    let next = currentSource();
+    // An edited reply in the panel belongs only to the composer it was prepared for.
+    if (next?.mode === 'reply' && sourceState && ['editor','text','html','question','route','conversation'].some(key => next[key] !== sourceState[key])) {
+      $('.reply-source').value = next.text; next = currentSource();
+    }
+    if (!force && sameSource(sourceState, next)) return false;
+    cancel(); sourceRevision++; contextReadNumber++; sourceState = next; snapshot = null; ready = false;
+    preview.value = ''; preview.scrollTop = 0;
+    activeTiming = null; $('.timing-view').hidden = true; $('.timing-total').textContent = ''; $('.timing-summary').textContent = '';
+    historyData = null; historyFailure = ''; historyAttempted = false;
+    $('.history-preview').value = ''; $('.history-preview').hidden = true;
+    $('.history-status').textContent = '增强时会读取当前聊天；不会沿用旧输入的读取状态。';
+    updateSourceLabels(next);
+    const text = next?.mode === 'reply' ? next.replyText : next?.text || '';
+    showStatus(text.trim() ? message : '当前输入为空；可查看附件与注释，写下文字后再增强。');
+    schedulePosition();
+    return true;
+  }
+  function observeSourceMutations(records) {
+    if (writing || !editor?.isConnected) return;
+    if (records.some(record => record.target === editor || editor.contains(record.target))) {
+      // Mutation records preserve A→B→A edits even when final text equals the old draft.
+      syncSource({ force: true });
+      reconcileToast(true);
+    }
+  }
+  function flushSourceMutations() { observeSourceMutations(observer.takeRecords()); }
+  function generationIsCurrent(job) {
+    flushSourceMutations();
+    if (!job || activeGeneration !== job || pending !== job.id || job.revision !== sourceRevision) return false;
+    if (!sameSource(job.source, currentSource()) || !matches(job.snapshot)) { syncSource({ force: true }); return false; }
+    return true;
+  }
   function hasSpecialContent(el) {
     if (isTextControl(el)) return false;
     if (el.querySelector('[contenteditable="false"],img,video,audio,pre,blockquote,ul,ol,table,[data-type="mention"]')) return true;
@@ -141,7 +188,8 @@
     $('.copy').disabled = busy || writing || !preview.value.trim();
     $('.copy').classList.toggle('primary', ready && !!reason && !outdated && !$('.copy').disabled);
     $('.copy').title = outdated || !ready ? '复制当前预览；它尚未按最新输入更新' : '复制当前优化结果';
-    $('.regenerate').disabled = busy || writing;
+    const hasInput = !!($('.mode').value === 'reply' ? $('.reply-source').value : editor?.isConnected ? read(editor) : '').trim();
+    $('.regenerate').disabled = busy || writing || !hasInput;
     $('.regenerate').classList.toggle('primary', !ready || outdated);
     $('.apply').classList.toggle('primary', !reason);
     $('.regenerate').textContent = busy ? '处理中' : preview.value ? '重新优化' : '优化预览';
@@ -161,6 +209,7 @@
   }
   function send(payload) { try { request(JSON.stringify(payload)); } catch { if (historyPending) finishHistory({ requestId: historyPending, error: '辅助程序连接已断开。' }); pending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
   function cancel() {
+    activeGeneration = null;
     if (pending) send({ type: 'CANCEL', requestId: pending });
     if (historyPending) { send({ type: 'CANCEL', requestId: historyPending }); historyFailure = '已取消读取；重新优化时会再次尝试。'; $('.history-status').textContent = historyFailure; }
     historyPending = null;
@@ -180,14 +229,16 @@
     $('.history-preview').value = ''; $('.history-preview').hidden = true;
     historyPending = `${Date.now()}-${++requestNumber}`;
     $('.history-status').textContent = '正在读取当前聊天的有限保存记录；不会创建侧聊天。'; updateButtons();
-    const promise = new Promise(resolve => { historyWaiter = { resolve, automatic, started: performance.now() }; });
+    const promise = new Promise(resolve => { historyWaiter = { resolve, automatic, started: performance.now(), revision: sourceRevision, source: currentSource() }; });
     const id = historyPending;
     historyTimer = setTimeout(() => { if (historyPending === id) { send({type:'CANCEL',requestId:id}); finishHistory({requestId:id,error:'读取超时，请重试或关闭背景引用。'}); } }, 22000);
     send({type:'READ_CONTEXT',requestId:id});
     return promise;
   }
   function finishHistory(message) {
+    flushSourceMutations();
     if (message?.requestId !== historyPending) return;
+    if (!historyWaiter || historyWaiter.revision !== sourceRevision || !sameSource(historyWaiter.source, currentSource())) { syncSource({ force: true }); return; }
     const waiter = historyWaiter; historyWaiter = null; historyPending = null; clearTimeout(historyTimer); historyTimer = null;
     if (activeTiming && waiter) {
       activeTiming.contextMs = message.result?.timings?.contextMs ?? message.timings?.contextMs ?? performance.now()-waiter.started;
@@ -203,7 +254,7 @@
     if (!waiter?.automatic) showStatus(historyFailure || (historyData?.messages.length ? '背景已刷新；重新优化后用于结果。' : '没有可读取的已完成对话背景。'), !!historyFailure);
     updateButtons(); schedulePosition(); waiter?.resolve(historyData);
   }
-  function stale() { if (!panel.hidden && (ready || pending) && snapshot && !matches(snapshot) && !writing) { showStatus('当前草稿、附件或聊天已变化，请重新增强后再替换。', true); updateButtons(); } }
+  function stale() { if (!writing) syncSource(); }
   // Scope is the active composer only. Never scrape messages, other chats, or arbitrary file paths.
   const attachmentSelector = '[data-attachment],.composer-attachment-surface,[data-testid*="attachment"]';
   function attachmentNodes() { return composer ? [...composer.querySelectorAll(attachmentSelector)].filter(node => !node.parentElement?.closest(attachmentSelector)) : []; }
@@ -365,14 +416,25 @@
     if (!panel.hidden) clampPanel();
   }
   function clampPanel() {
+    fitPanelHeight();
     const r = panel.getBoundingClientRect();
     if (r.width > innerWidth - 24) panel.style.width = `${Math.max(1, innerWidth - 24)}px`;
-    if (r.height > innerHeight - 32) panel.style.height = `${Math.max(1, innerHeight - 32)}px`;
     const bounds = panel.getBoundingClientRect();
     panel.style.left = `${Math.max(12, Math.min(bounds.left, innerWidth - bounds.width - 12))}px`;
     panel.style.top = `${Math.max(12, Math.min(bounds.top, innerHeight - bounds.height - 16))}px`;
   }
-  function resetPanel() { manualPosition = false; panel.style.width = ''; panel.style.height = ''; schedulePosition(); }
+  function setPanelHeightLimit(height) {
+    const minimum = Math.min(360, innerHeight - 32);
+    panel.style.setProperty('--spark-height-limit', `${Math.max(minimum, height)}px`);
+    panel.style.height = '';
+  }
+  function fitPanelHeight() {
+    // Native resizing writes a fixed inline height. Keep it only while dragging;
+    // afterward it is a preferred upper bound, so shorter content can shrink.
+    const height = parseFloat(panel.style.height);
+    if (!resizingPanel && Number.isFinite(height)) setPanelHeightLimit(height);
+  }
+  function resetPanel() { manualPosition = false; resizingPanel = false; panel.style.width = ''; panel.style.height = ''; panel.style.removeProperty('--spark-height-limit'); schedulePosition(); }
   function schedulePosition() { if (!positionFrame) positionFrame = requestAnimationFrame(position); }
   function discover() {
     if (destroyed || writing) return;
@@ -390,6 +452,7 @@
       contextScope = scope; scopeEditor = editor; contextReadNumber++; contextItems = []; replacementTarget = null;
       fileReplacements.clear(); annotationSupplements.clear(); $('.attachment-files').value = ''; $('.attachment-replacement').value = ''; renderContext([]); updateButtons();
     }
+    stale(); reconcileToast();
     if (!editor) { placementReady = false; triggerHost.hidden = true; triggerHost.style.display = 'none'; return; }
     // The primary action becomes Stop during generation. Both states must reserve space.
     const action = [...composer.querySelectorAll('button')].find(button => button.getBoundingClientRect().width > 15 && (
@@ -411,30 +474,31 @@
     triggerHost.style.position = 'relative'; triggerHost.style.left = ''; triggerHost.style.top = '';
     if (triggerHost.parentElement !== container || triggerHost.nextSibling !== anchor) container.insertBefore(triggerHost, anchor);
     syncAppearance(action);
-    stale(); schedulePosition();
+    schedulePosition();
   }
   async function generate() {
+    flushSourceMutations(); syncSource();
     cancel(); ready = false;
     if (!editor?.isConnected) { updateButtons(); return showStatus('请先聚焦聊天输入框。', true); }
     snapshot = takeSnapshot();
     const text = $('.mode').value === 'reply' ? $('.reply-source').value : snapshot.text;
     $('.original').textContent = snapshot.text || '还没有输入内容'; $('.count').textContent = `${text.length.toLocaleString()} 字符`;
     const id = pending = `${Date.now()}-${++requestNumber}`;
+    const job = activeGeneration = { id, revision: sourceRevision, source: currentSource(), snapshot };
     activeTiming = {started:performance.now(),uiMs:uiReadyMs}; $('.timing-view').hidden = true;
     panel.setAttribute('aria-busy', 'true'); showStatus('正在准备附件和当前对话背景…'); updateButtons();
     try {
       if (text.length > 20000) { cancel(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
       const historyTask = text.trim() && $('.include-history').checked ? readHistory(true) : Promise.resolve(null);
       const attachmentStarted = performance.now();
-      const [items, background] = await Promise.all([refreshContext().then(items=>{if(pending===id){activeTiming.attachmentMs=performance.now()-attachmentStarted;if(!items)cancel();}return items;}),historyTask]);
-      if (pending !== id) return;
+      const [items, background] = await Promise.all([refreshContext().then(items=>{if(generationIsCurrent(job)){activeTiming.attachmentMs=performance.now()-attachmentStarted;if(!items)cancel();}return items;}),historyTask]);
+      if (!generationIsCurrent(job)) return;
       if (!items) { cancel(); return; }
       if (!text.trim()) { cancel(); return showStatus('可展开查看附件和注释；写下准备发送的文字后再增强。'); }
       const attachments = $('.include-attachments').checked ? items.map(item => ({ name: item.originalName ? (item.originalName + '（已补充：' + item.name + '）').slice(0,200) : item.name, type: item.type, ...(item.type === 'text' ? { text: item.text } : item.type === 'image' ? { dataUrl: item.dataUrl } : { reason: item.reason }) })) : [];
-      if (!matches(snapshot)) { cancel(); return showStatus('读取期间草稿或附件已变化，请重新增强。', true); }
       showStatus('正在请求模型优化…');
       send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, ...($('.include-history').checked && background?.messages.length ? { contextId: background.contextId } : {}), scene: $('.scene').value, strength: $('.strength').value });
-    } catch (error) { if (pending === id) { cancel(); showStatus(error.message, true); } }
+    } catch (error) { if (generationIsCurrent(job)) { cancel(); showStatus(error.message, true); } }
   }
   function syncMode() {
     const reply = $('.mode').value === 'reply'; $('.reply-source').hidden = !reply; $('.source-view').hidden = reply; $('.mode-help').hidden = !reply; $('.scene').disabled = $('.strength').disabled = reply;
@@ -457,13 +521,30 @@
       if (!document.execCommand('insertText', false, text)) throw new Error('此编辑器未接受替换。请使用“复制”后手动粘贴。');
       const immediate = domText(target);
       await new Promise(resolve => setTimeout(resolve, 100));
-      if (editor !== target || !target.isConnected || route() !== saved.route || domText(target) !== immediate) throw new Error('编辑期间输入框发生变化，已停止操作；原文仍保留在面板中。');
+      if (editor !== target || !target.isConnected || route() !== saved.route || domText(target) !== immediate) throw new Error('编辑期间输入框发生变化，已停止操作；请检查当前草稿。');
       if (read(target) !== text) {
         document.execCommand('undo');
-        throw new Error(read(target) === saved.text ? '编辑器未完整接受增强稿，已恢复原文；请复制后手动粘贴。' : '编辑器转换了文本，请检查草稿；原文仍保留在面板中。');
+        throw new Error(read(target) === saved.text ? '编辑器未完整接受增强稿，已恢复原文；请复制后手动粘贴。' : '编辑器转换了文本，请检查当前草稿。');
       }
       return takeSnapshot();
-    } finally { writing = false; updateButtons(); }
+    } finally { observer.takeRecords(); writing = false; syncSource({ message: '草稿已更新，重新增强后可生成新的预览。' }); updateButtons(); }
+  }
+  function clearReplacementToast() {
+    previous = null; $('.toast').hidden = true; $('.toast span').textContent = '';
+    $('.undo').hidden = true; $('.undo').disabled = false; delete $('.toast').dataset.state;
+  }
+  function reconcileToast(edited = false) {
+    if (!previous || writing) return;
+    const after = previous.after;
+    if (editor !== after.editor || composer !== after.composer || !after.editor.isConnected ||
+        !after.composer.isConnected || route() !== after.route || conversationKey(after.editor) !== after.conversation) {
+      clearReplacementToast(); return;
+    }
+    if (edited || !matches(after)) {
+      previous = null; $('.undo').hidden = true; $('.undo').disabled = false;
+      $('.toast span').textContent = '草稿或附件已变化，撤销替换已失效；未覆盖新内容。';
+      $('.toast').dataset.state = 'invalidated';
+    }
   }
   on(trigger, 'click', event => { if (event.isTrusted) panel.hidden ? open() : close(); });
   on($('.close[aria-label="关闭"]'), 'click', close);
@@ -477,20 +558,30 @@
   });
   on($('.head'), 'pointermove', event => { if (moving?.id !== event.pointerId) return; panel.style.left = `${moving.left + event.clientX - moving.x}px`; panel.style.top = `${moving.top + event.clientY - moving.y}px`; clampPanel(); });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on($('.head'), type, () => { moving = null; });
-  on(panel, 'pointerdown', event => { const r = panel.getBoundingClientRect(); if (event.clientX > r.right - 22 && event.clientY > r.bottom - 22) manualPosition = true; });
+  on(panel, 'pointerdown', event => {
+    const r = panel.getBoundingClientRect();
+    if (event.clientX > r.right - 22 && event.clientY > r.bottom - 22) {
+      manualPosition = true; resizingPanel = true;
+      panel.style.removeProperty('--spark-height-limit'); panel.style.height = `${r.height}px`;
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel']) on(window, type, () => {
+    if (!resizingPanel) return;
+    resizingPanel = false; fitPanelHeight(); clampPanel(); schedulePosition();
+  });
   on($('.head'), 'keydown', event => {
     if (event.target !== $('.head') || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
     event.preventDefault(); manualPosition = true; const r = panel.getBoundingClientRect(), step = event.shiftKey ? 40 : 10;
     const dx = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0, dy = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
-    if (event.altKey) { panel.style.width = `${Math.max(Math.min(340,innerWidth-24),r.width+dx)}px`; panel.style.height = `${Math.max(Math.min(320,innerHeight-32),r.height+dy)}px`; }
+    if (event.altKey) { panel.style.width = `${Math.max(Math.min(340,innerWidth-24),r.width+dx)}px`; if (dy) setPanelHeightLimit(r.height+dy); }
     else { panel.style.left = `${r.left+dx}px`; panel.style.top = `${r.top+dy}px`; } clampPanel();
   });
   const panelResize = new ResizeObserver(() => { if (!panel.hidden) { clampPanel(); schedulePosition(); } }); panelResize.observe(panel);
   on($('.regenerate'), 'click', event => { if (event.isTrusted) generate(); });
   on($('.cancel'), 'click', () => { cancel(); ready = false; showStatus('已取消，原始草稿未改变。'); updateButtons(); });
   for (const field of [$('.scene'), $('.strength')]) on(field, 'change', () => { cancel(); ready = false; showStatus('选项已更新，点击“优化预览”应用。'); updateButtons(); });
-  on($('.mode'), 'change', () => { cancel(); ready = false; if ($('.mode').value === 'reply') $('.reply-source').value = read(editor); syncMode(); showStatus('模式已切换，点击“优化预览”继续。'); updateButtons(); schedulePosition(); });
-  on($('.reply-source'), 'input', () => { cancel(); ready = false; showStatus('答复已修改，请重新增强。'); updateButtons(); });
+  on($('.mode'), 'change', () => { if ($('.mode').value === 'reply') $('.reply-source').value = editor?.isConnected ? read(editor) : ''; syncMode(); syncSource({ message: '模式已切换，点击“优化预览”继续。' }); updateButtons(); schedulePosition(); });
+  on($('.reply-source'), 'input', () => { syncSource({ force: true, message: '答复已修改，请重新增强。' }); });
   on($('.include-attachments'), 'change', () => { invalidateContext(); renderContext(contextItems); });
   on($('.attachment-files'), 'change', () => { invalidateContext(); refreshContext(); });
   on($('.attachment-replacement'), 'change', () => { const file = $('.attachment-replacement').files?.[0]; if (file && replacementTarget) { fileReplacements.set(replacementTarget, file); invalidateContext(); refreshContext(); } $('.attachment-replacement').value = ''; replacementTarget = null; });
@@ -509,30 +600,39 @@
     try {
       const before = snapshot, after = await replace(before, preview.value);
       previous = { before, after }; panel.hidden = true; trigger.setAttribute('aria-expanded', 'false');
-      $('.toast span').textContent = '已替换草稿，尚未发送'; $('.undo').hidden = false; $('.toast').hidden = false;
-    } catch (error) { showStatus(error.message, true); }
+      $('.toast span').textContent = '已替换草稿，尚未发送'; $('.undo').hidden = false; $('.undo').disabled = false; $('.toast').hidden = false; $('.toast').dataset.state = 'replaced';
+    } catch (error) { reconcileToast(); showStatus(error.message, true); }
   });
   on($('.undo'), 'click', async event => {
     if (!event.isTrusted || !previous || writing) return;
+    const operation = previous;
+    $('.undo').disabled = true;
     try {
-      if (!matches(previous.after)) throw new Error('草稿或聊天已变化，已停止撤销，避免覆盖新内容。');
-      await replace(previous.after, previous.before.text);
-      previous = null; $('.toast span').textContent = '已恢复原始草稿'; $('.undo').hidden = true;
-    } catch (error) { $('.toast span').textContent = error.message; }
+      if (!matches(operation.after)) throw new Error('草稿或聊天已变化，已停止撤销，避免覆盖新内容。');
+      await replace(operation.after, operation.before.text);
+      clearReplacementToast();
+    } catch (error) {
+      const retryable = previous === operation && matches(operation.after);
+      if (!retryable) previous = null;
+      $('.toast span').textContent = `撤销失败：${error.message}`;
+      $('.toast').dataset.state = 'undo-error'; $('.toast').hidden = false;
+      $('.undo').hidden = !retryable; $('.undo').disabled = false;
+    }
   });
-  on($('.dismiss'), 'click', () => { $('.toast').hidden = true; });
+  on($('.dismiss'), 'click', clearReplacementToast);
   on($('.copy'), 'click', async () => {
     try { await navigator.clipboard.writeText(preview.value); showStatus('增强稿已复制。'); }
     catch { preview.focus(); preview.select(); showStatus('请按 Ctrl+C 复制已选中的增强稿。'); }
   });
   for (const type of ['keydown', 'keyup', 'input', 'beforeinput']) on(root, type, event => { event.stopPropagation(); if (type === 'keydown' && event.key === 'Escape') close(); });
   on(document, 'focusin', () => { if (!writing) discover(); });
-  on(document, 'input', event => { if (!writing && editor && (event.target === editor || editor.contains(event.target))) stale(); });
+  on(document, 'input', event => { if (!writing && editor && (event.target === editor || editor.contains(event.target))) syncSource({ force: true }); });
+  on(document, 'input', event => { if (!writing && previous && (event.target === previous.after.editor || previous.after.editor.contains(event.target))) reconcileToast(true); });
   on(document, 'keydown', event => { if (event.isTrusted && event.ctrlKey && event.shiftKey && ['KeyE','KeyQ'].includes(event.code) && !event.isComposing && editor && (event.target === editor || editor.contains(event.target))) { event.preventDefault(); event.stopPropagation(); open(event.code === 'KeyQ'); } }, { capture: true });
   on(window, 'resize', schedulePosition);
   on(document, 'scroll', schedulePosition, { capture: true, passive: true });
-  const observer = new MutationObserver(() => { if (!discoveryTimer) discoveryTimer = setTimeout(() => { discoveryTimer = null; discover(); }, 160); });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  const observer = new MutationObserver(records => { observeSourceMutations(records); if (!discoveryTimer) discoveryTimer = setTimeout(() => { discoveryTimer = null; discover(); }, 160); });
+  observer.observe(document.documentElement, { childList: true, characterData: true, subtree: true });
   const interval = setInterval(() => { discover(); $('.status').dataset.elapsed = (pending || historyPending) && activeTiming ? `${Math.floor((performance.now()-activeTiming.started)/1000)} 秒` : ''; }, 1000);
   globalThis[KEY] = {
     version: VERSION,
@@ -540,13 +640,15 @@
     deliverContext: finishHistory,
     deliver(message) {
       if (message?.requestId !== pending) return;
+      const job = activeGeneration;
+      if (!generationIsCurrent(job)) return;
+      activeGeneration = null;
       pending = null; panel.setAttribute('aria-busy', 'false');
       if (activeTiming) { const parts = message.result?.timings || message.timings || {}; for (const key of ['configMs','modelMs']) if(Number.isFinite(parts[key])) activeTiming[key]=parts[key]; renderTiming(); }
       if (message.error) { ready = false; showStatus(message.error, true); }
       else if (typeof message.result?.text === 'string' && message.result.text.trim() && message.result.text.length <= 40000) {
         preview.value = message.result.text; ready = true;
-        if (!matches(snapshot)) showStatus('当前草稿、附件或聊天已变化，请重新增强后再替换。', true);
-        else showStatus('');
+        showStatus('');
       } else { ready = false; showStatus('模型没有返回有效内容，请重试。', true); }
       updateButtons(); schedulePosition();
     },

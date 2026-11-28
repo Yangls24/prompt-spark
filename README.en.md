@@ -2,7 +2,7 @@
 
 An API-powered Codex plugin with an optional Windows companion: **sparkle button → preview → replace draft → undo**. It never submits the prompt automatically.
 
-v0.5.0 unifies controls, icons, spacing and state feedback. Options are expanded by default. Every nonempty enhancement reads and uses the current chat’s actually available saved context by default; failures or empty records remain visible, and enhancement continues using only the draft and selected attachments. See [verification and timing evidence](docs/v0.5.0-verification.md).
+v0.5.1 fixes stale results after clearing the source, excess blank space after resizing, and inaccurate undo feedback. Actual source/chat changes clear the old preview and its reference state; a failed retry for the same source still preserves the editable result. Options remain expanded and available current-chat background remains enabled by default. See [fixes and verification](docs/v0.5.1-verification.md).
 
 The helper uses the bundled Codex App Server's read-only `thread/read` and `thread/turns/list`, after verifying the composer's unique chat ID. It never substitutes the background task's ID, creates/forks a chat, or calls native side-chat internals. At most four recent turns are queried; only completed user text and assistant answers are retained, capped at 24 messages/24,000 characters. Omissions/truncation are declared. Missing identity or inaccessible/empty records produce a persistent context warning and a draft/attachment-only request. Chat changes invalidate the old read/result. Expand **当前对话上下文** to inspect the actual text and scope, refresh locally, or disable automatic references. Opt-out persists within the session, including chat switches. The MCP tool accepts only explicitly supplied `referenceContext`; it does not inherit history automatically. See [verified capabilities and limits](docs/v0.4.0-verification.md).
 
@@ -34,9 +34,9 @@ The installer creates three desktop shortcuts:
 
 Reuse your existing Prompt Spark API settings. Quit Codex normally once, then reopen it using **Prompt Spark - Codex**. An already-running instance without a debugging port cannot acquire the companion connection; the launcher refuses to terminate it. Closing to the system tray may not fully quit the app.
 
-Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the composer. Available references are prepared automatically, then you can review/edit the result, replace the draft, and undo if needed. Scene and strength options start expanded. Options changes require an explicit preview/regeneration request; opening details, refreshing references and adding source material do not call the model. Concurrent edits, chat switches and editor replacement invalidate old results and promote Regenerate as the main action. Undo refuses to overwrite later user changes.
+Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the composer. Available references are prepared automatically, then you can review/edit the result, replace the draft, and undo if needed. Scene and strength options start expanded. Options changes require an explicit preview/regeneration request; opening details, refreshing references and adding source material do not call the model. Actual source edits, attachment/question changes, chat switches and editor replacement clear the old result and source-specific state. Late context/model success or error callbacks cannot update a newer source. Empty input starts no context or model request. Preference-only changes mark the same-source result as outdated; it can be copied while idle but cannot be applied until regenerated.
 
-The bottom action area remains available while details scroll. Busy states expose cancellation and disable copy/replacement. Regeneration and errors retain the previous preview; idle stale text can still be copied, while applying it remains blocked. Expand **本次耗时** for separate UI, attachment, context, configuration and complete model-request timings.
+The bottom action area remains available while details scroll. Busy states expose cancellation and disable copy/replacement. Only a retry for the unchanged source preserves the previous preview on failure. Valid undo remains available while the replaced draft is unchanged; success removes the obsolete toast, failure is explicitly labeled, and later edits invalidate undo without overwriting new work. Switching chats clears the old toast. Expand **本次耗时** for the existing separate timing stages; this patch does not rerun or alter the earlier performance work.
 
 Replacement supports ordinary text and inline text marks. Inline references, images and structured blocks remain protected; a persistent reason explains copy-only cases. Sibling attachments remain attached.
 
@@ -44,9 +44,9 @@ Current composer image previews and available File objects are included by defau
 
 Choose **快速优化答复** or focus the input and press **Ctrl+Shift+Q** for minimal reply editing. Native question reply fields automatically select this mode. Instructions preserve choices, intent and uncertainty without inventing details. Review the result before applying; replies are never auto-submitted.
 
-Drag the title bar to move the panel; drag its bottom-right corner to resize. Focus its title bar and use arrows to move, Alt+arrows to resize, Shift for larger steps. Double-click the title bar or choose **选项 → 复位窗口** to reset. Geometry stays inside the viewport and is held only in page memory.
+Drag the title bar to move the panel; drag its bottom-right corner to resize. Focus its title bar and use arrows to move, Alt+arrows to resize, Shift for larger steps. Double-click the title bar or choose **选项 → 复位窗口** to reset. A manually increased height becomes an upper bound: collapsed details or cleared input can shrink the panel, while long content still scrolls. Geometry stays inside the viewport and is held only in page memory.
 
-Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.5.0`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.5.0`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
+Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.5.1`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.5.1`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
 
 The companion injects UI through verified local-loopback CDP without modifying the Codex app bundle. This is an unofficial desktop integration and can require adaptation after app updates. CDP is a powerful local debugging connection, not an authenticated plugin UI API. Stopping the companion does not close an already-open app debugging port; quit Codex and reopen its original shortcut to leave companion mode completely.
 
@@ -89,11 +89,11 @@ npm run build
 
 ProseMirror is a development dependency for real controlled-editor checks. Browser checks reuse an existing Playwright installation: set `PROMPT_SPARK_PLAYWRIGHT` to its `index.mjs` and optionally `PROMPT_SPARK_CHROMIUM` to Chromium. Windows defaults reuse the E-drive tool environment. Neither dependency is injected into Codex.
 
-Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-API round trips, preview, controlled ProseMirror replacement, undo, concurrent edits, navigation, cancellation, attachments, and cleanup. PowerShell scripts were checked with Windows PowerShell 5.1. A real API smoke request using the existing local configuration also succeeded, without logging credentials or the full response.
+Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-API round trips, preview, controlled ProseMirror replacement, undo, concurrent edits, navigation, cancellation, attachments, and cleanup. PowerShell scripts were checked with Windows PowerShell 5.1. Earlier real API smoke evidence is recorded in v0.5.0; this patch uses synthetic browser requests and does not repeat those provider calls.
 
-**Native-app acceptance is separate:** see [v0.5.0 verification](docs/v0.5.0-verification.md) for automated checks, measured local context reads, two real API requests using only short synthetic text, and remaining live-app acceptance limits. No real draft was edited or submitted, and no real context or attachments were sent during model timing probes.
+**Native-app acceptance is separate:** see [v0.5.1 verification](docs/v0.5.1-verification.md) for this patch’s source-state, layout and undo checks. Real draft replacement/undo was not performed for verification. Earlier context/API timing evidence remains in [v0.5.0](docs/v0.5.0-verification.md); it was not rerun as part of these fixes.
 
-Build output: `dist/prompt-spark-v0.5.0.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
+Build output: `dist/prompt-spark-v0.5.1.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
 
 Desktop integration research referenced [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) and [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer). Connector and UI code here were independently implemented.
 
