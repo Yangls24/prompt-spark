@@ -93,3 +93,15 @@ test('context is read for renderer-attested chat only; forged snapshots never re
   const output=client.evaluations.find(value=>value.includes('.deliverContext('));const delivered=JSON.parse(output.slice(output.indexOf('.deliverContext(')+16,-1));
   await client.binding({...payload,contextId:delivered.result.contextId});assert.equal(apiCalls,1);await session.remove();
 });
+
+test('renderer receives separate numeric context, configuration and model timings without private metadata', async () => {
+  const client=new FakeClient(),current='11111111-2222-7333-8444-555555555555';
+  client.evaluate=async expression=>{client.evaluations.push(expression);return expression.includes('.contextIdentity()')?current:true;};
+  const session=await attachTarget(target,{clientFactory:()=>client,readContextImpl:async()=>({scope:'已保存片段',messages:[],timings:{startupMs:12,metadataMs:2,turnsMs:5,secret:'never-log'}}),loadConfigImpl:async()=>({apiKey:'private-key'}),enhanceImpl:async()=>({text:'增强稿'})});
+  await client.binding({type:'READ_CONTEXT',requestId:'timed-context'});
+  const readOutput=client.evaluations.find(value=>value.includes('.deliverContext('));const read=JSON.parse(readOutput.slice(readOutput.indexOf('.deliverContext(')+16,-1));
+  assert.equal(read.result.timings.startupMs,12);assert.equal(read.result.timings.metadataMs,2);assert.ok(read.result.timings.contextMs>=0);assert.equal(read.result.timings.secret,undefined);
+  await client.binding(payload);const output=client.evaluations.find(value=>value.includes('.deliver('));const delivered=JSON.parse(output.slice(output.indexOf('.deliver(')+9,-1));
+  for(const key of ['configMs','modelMs','totalMs'])assert.ok(Number.isFinite(delivered.result.timings[key])&&delivered.result.timings[key]>=0);
+  assert.ok(!JSON.stringify(client.evaluations).includes('never-log'));assert.ok(!JSON.stringify(client.evaluations).includes('private-key'));await session.remove();
+});

@@ -5,7 +5,7 @@ import { validateReferenceContext } from './reference-context.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const VERSION = '0.4.1';
+const VERSION = '0.5.0';
 const SCENES = ['auto', 'general', 'writing', 'coding', 'learning', 'analysis'];
 const STRENGTHS = ['concise', 'balanced', 'detailed'];
 const MAX_FRAME_BYTES = 18 * 1024 * 1024;

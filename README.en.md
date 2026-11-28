@@ -2,15 +2,15 @@
 
 An API-powered Codex plugin with an optional Windows companion: **sparkle button → preview → replace draft → undo**. It never submits the prompt automatically.
 
-v0.4.1 simplifies the existing panel: preview first, optional settings and reference details on demand, and a fixed bottom action area. Attachment gaps, replacement restrictions and errors remain visible. All existing functionality is preserved. See [UI verification](docs/v0.4.1-verification.md).
+v0.5.0 unifies controls, icons, spacing and state feedback. Options are expanded by default. Every nonempty enhancement reads and uses the current chat’s actually available saved context by default; failures or empty records remain visible, and enhancement continues using only the draft and selected attachments. See [verification and timing evidence](docs/v0.5.0-verification.md).
 
-The helper uses the bundled Codex App Server's read-only `thread/read` and `thread/turns/list`, after verifying the composer's unique chat ID. It never substitutes the background task's ID, creates/forks a chat, or calls native side-chat internals. At most four recent turns are queried; only completed user text and assistant answers are retained, capped at 24 messages/24,000 characters. Omissions/truncation are declared. Missing identity, inaccessible saved history and chat changes fail explicitly. The MCP tool accepts only explicitly supplied `referenceContext`; it does not inherit history automatically. See [verified capabilities and limits](docs/v0.4.0-verification.md).
+The helper uses the bundled Codex App Server's read-only `thread/read` and `thread/turns/list`, after verifying the composer's unique chat ID. It never substitutes the background task's ID, creates/forks a chat, or calls native side-chat internals. At most four recent turns are queried; only completed user text and assistant answers are retained, capped at 24 messages/24,000 characters. Omissions/truncation are declared. Missing identity or inaccessible/empty records produce a persistent context warning and a draft/attachment-only request. Chat changes invalidate the old read/result. Expand **当前对话上下文** to inspect the actual text and scope, refresh locally, or disable automatic references. Opt-out persists within the session, including chat switches. The MCP tool accepts only explicitly supplied `referenceContext`; it does not inherit history automatically. See [verified capabilities and limits](docs/v0.4.0-verification.md).
 
 Expand **附件与注释** to view text/image contents and separate selected quotes from user comments. Annotation counters no longer become missing-file errors. Supply a missing original per item, even with a different filename, or add missing annotation text. Local refresh/supplement actions do not call the model; nonempty drafts retain the normal automatic enhancement when opening the panel. Supplements stay in page memory and are cleared on chat/input switches. See [v0.4.0 verification](docs/v0.4.0-verification.md).
 
 [中文](README.md) · [Releases](https://github.com/Yangls24/prompt-spark/releases/latest) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
-![Compact panel rendered from the component with synthetic content](docs/compact-ui-preview.png)
+![Refined panel rendered from the component with synthetic content](docs/refined-ui-preview.png)
 
 ![Companion UI in a standalone ProseMirror compatibility test](docs/desktop-preview.png)
 
@@ -34,17 +34,19 @@ The installer creates three desktop shortcuts:
 
 Reuse your existing Prompt Spark API settings. Quit Codex normally once, then reopen it using **Prompt Spark - Codex**. An already-running instance without a debugging port cannot acquire the companion connection; the launcher refuses to terminate it. Closing to the system tray may not fully quit the app.
 
-Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the composer. Review and edit the preview, replace the draft, and undo if needed. Concurrent edits, chat switches, and editor replacement invalidate old previews. Undo refuses to overwrite later user changes.
+Type a draft and click the sparkle beside Send, or press **Ctrl+Shift+E** in the composer. Available references are prepared automatically, then you can review/edit the result, replace the draft, and undo if needed. Scene and strength options start expanded. Options changes require an explicit preview/regeneration request; opening details, refreshing references and adding source material do not call the model. Concurrent edits, chat switches and editor replacement invalidate old results and promote Regenerate as the main action. Undo refuses to overwrite later user changes.
+
+The bottom action area remains available while details scroll. Busy states expose cancellation and disable copy/replacement. Regeneration and errors retain the previous preview; idle stale text can still be copied, while applying it remains blocked. Expand **本次耗时** for separate UI, attachment, context, configuration and complete model-request timings.
 
 Replacement supports ordinary text and inline text marks. Inline references, images and structured blocks remain protected; a persistent reason explains copy-only cases. Sibling attachments remain attached.
 
-Current composer image previews and available File objects are included by default when opening enhancement. Uncheck the attachment option for text only. Supported: PNG/JPEG/WebP/GIF and UTF-8 plain text; up to 8 items, 4 MiB per image/file, 60,000 characters per text, 12 MiB combined. PDF/Word, inaccessible files, unloaded/remote images are explicit gaps; use the panel file picker to provide supported content. No arbitrary paths, URLs, other chats or conversation history are fetched. The configured model/service must support vision; rejected image requests are not silently retried without attachments.
+Current composer image previews and available File objects are included by default when opening enhancement. Uncheck the attachment option to exclude attachments; also disable conversation references for draft-only enhancement. Supported: PNG/JPEG/WebP/GIF and UTF-8 plain text; up to 8 items, 4 MiB per image/file, 60,000 characters per text, 12 MiB combined. PDF/Word, inaccessible files, unloaded/remote images are explicit gaps; use the panel file picker to provide supported content. No arbitrary paths, URLs or other chats are fetched; current-chat history uses only the bounded read-only path described above. The configured model/service must support vision; rejected image requests are not silently retried without attachments.
 
 Choose **快速优化答复** or focus the input and press **Ctrl+Shift+Q** for minimal reply editing. Native question reply fields automatically select this mode. Instructions preserve choices, intent and uncertainty without inventing details. Review the result before applying; replies are never auto-submitted.
 
 Drag the title bar to move the panel; drag its bottom-right corner to resize. Focus its title bar and use arrows to move, Alt+arrows to resize, Shift for larger steps. Double-click the title bar or choose **选项 → 复位窗口** to reset. Geometry stays inside the viewport and is held only in page memory.
 
-Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.4.1`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.4.1`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
+Installation prefers `E:\CodexTools\Apps\PromptSpark\desktop-0.5.0`, otherwise `%LOCALAPPDATA%\PromptSpark\desktop-0.5.0`. Use `-InstallRoot` for another dedicated directory. Run `npm run desktop:status` from the source checkout to inspect the connection.
 
 The companion injects UI through verified local-loopback CDP without modifying the Codex app bundle. This is an unofficial desktop integration and can require adaptation after app updates. CDP is a powerful local debugging connection, not an authenticated plugin UI API. Stopping the companion does not close an already-open app debugging port; quit Codex and reopen its original shortcut to leave companion mode completely.
 
@@ -89,9 +91,9 @@ ProseMirror is a development dependency for real controlled-editor checks. Brows
 
 Tests cover API/MCP/configuration boundaries and real Chromium/CDP-to-simulated-API round trips, preview, controlled ProseMirror replacement, undo, concurrent edits, navigation, cancellation, attachments, and cleanup. PowerShell scripts were checked with Windows PowerShell 5.1. A real API smoke request using the existing local configuration also succeeded, without logging credentials or the full response.
 
-**Native-app acceptance is separate:** see [v0.4.0 verification](docs/v0.4.0-verification.md) for automated checks, synthetic API smoke tests and remaining live-app acceptance limits. Tests never edit or submit the user's real draft.
+**Native-app acceptance is separate:** see [v0.5.0 verification](docs/v0.5.0-verification.md) for automated checks, measured local context reads, two real API requests using only short synthetic text, and remaining live-app acceptance limits. No real draft was edited or submitted, and no real context or attachments were sent during model timing probes.
 
-Build output: `dist/prompt-spark-v0.4.1.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
+Build output: `dist/prompt-spark-v0.5.0.zip`, containing the plugin, companion, source, installation scripts, and docs, excluding user configuration, keys, and node_modules.
 
 Desktop integration research referenced [Codex Desktop Usage Monitor Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows) and [Codex Prompt Enhancer](https://github.com/sanguinesadness/codex-prompt-enhancer). Connector and UI code here were independently implemented.
 

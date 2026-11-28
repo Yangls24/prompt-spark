@@ -9,10 +9,10 @@ import { enhanceWithApi, validateInput } from '../plugin/src/api.js';
 import { validateAttachments } from '../plugin/src/attachments.js';
 import { loadConfig, resolveConfigPath } from '../plugin/src/config.mjs';
 import { readComposerContext, getComposerThreadIdentity } from './composer-context.js';
-import { readSavedThreadContext } from './thread-context.mjs';
+import { createSavedThreadContextReader } from './thread-context.mjs';
 import { validateReferenceContext } from '../plugin/src/reference-context.js';
 
-export const VERSION = '0.4.1';
+export const VERSION = '0.5.0';
 const BINDING = '__promptSparkDesktopRequest';
 const STATE = '__PROMPT_SPARK_DESKTOP__';
 const SCENES = new Set(['auto', 'general', 'writing', 'coding', 'learning', 'analysis']);
@@ -29,35 +29,41 @@ export function validateEnhancement(payload) {
 }
 
 /** Each renderer has one pending request. Only its main-frame binding is accepted. */
-export async function attachTarget(target, { enhanceImpl = enhanceWithApi, loadConfigImpl = loadConfig, readContextImpl = readSavedThreadContext, codexBinary, clientFactory = url => new CdpClient(url) } = {}) {
+export async function attachTarget(target, { enhanceImpl = enhanceWithApi, loadConfigImpl = loadConfig, readContextImpl, codexBinary, clientFactory = url => new CdpClient(url) } = {}) {
   const client = clientFactory(target.webSocketDebuggerUrl);
+  const contextReader = readContextImpl ? null : createSavedThreadContextReader();
+  readContextImpl ||= contextReader.read;
   let contextId = null, mainFrameId = null, disposed = false, active = null;
   let savedContext = null;
   const currentThread = () => client.evaluate(`globalThis.${STATE}?.contextIdentity() ?? null`, contextId);
   function cancel() { active?.controller.abort(); active = null; }
-  async function deliver(id, result, error, context, contextOnly = false) {
+  async function deliver(id, result, error, context, contextOnly = false, timings = {}) {
     if (disposed || client.closed || context !== contextId) return;
-    await client.evaluate(`globalThis.${STATE}?.${contextOnly ? 'deliverContext' : 'deliver'}(${JSON.stringify({ requestId: id, ...(result ? { result } : {}), ...(error ? { error } : {}) })})`, context);
+    await client.evaluate(`globalThis.${STATE}?.${contextOnly ? 'deliverContext' : 'deliver'}(${JSON.stringify({ requestId: id, ...(result ? { result: { ...result, timings } } : {}), ...(error ? { error } : {}), timings })})`, context);
   }
   client.on('Runtime.bindingCalled', async event => {
     if (disposed || event.name !== BINDING || event.executionContextId !== contextId || typeof event.payload !== 'string') return;
     if (event.payload.length > 18 * 1024 * 1024) { await client.evaluate(`globalThis.${STATE}?.failPending('附件请求超过 18 MiB，请减少附件。')`, contextId); return; }
     let payload;
     try { payload = JSON.parse(event.payload); } catch { return; }
-    if (payload.type === 'CANCEL') { if (active?.id === payload.requestId) cancel(); return; }
+    if (payload.type === 'CANCEL') { if (active?.id === payload.requestId) { cancel(); contextReader?.close(); } return; }
     if (payload.type === 'READ_CONTEXT') {
       if (!/^[a-zA-Z0-9-]{1,80}$/.test(payload.requestId || '')) return;
       cancel(); savedContext = null;
       const job = active = { id: payload.requestId, controller: new AbortController(), contextId };
+      const started = performance.now(), timings = {};
       try {
         const threadId = await currentThread();
         if (!/^[0-9a-f-]{36}$/i.test(threadId || '')) throw new Error('当前输入框没有暴露唯一可靠的聊天 ID，无法自动读取；不会使用后台任务 ID 或猜测其他聊天。');
-        const content = validateReferenceContext(await readContextImpl({ threadId, binary: codexBinary, signal: job.controller.signal }));
+        const readResult = await readContextImpl({ threadId, binary: codexBinary, signal: job.controller.signal });
+        const content = validateReferenceContext(readResult);
+        for (const name of ['startupMs', 'metadataMs', 'turnsMs']) if (Number.isFinite(readResult?.timings?.[name]) && readResult.timings[name] >= 0) timings[name] = readResult.timings[name];
         if (active !== job || job.controller.signal.aborted) return;
         if (threadId !== await currentThread()) throw new Error('读取期间已切换聊天，上下文已丢弃。');
         savedContext = { id: randomUUID(), threadId, content };
-        await deliver(job.id, { contextId: savedContext.id, ...content }, null, job.contextId, true);
-      } catch (error) { if (active === job && !job.controller.signal.aborted) await deliver(job.id, null, error.message || '上下文读取失败。', job.contextId, true); }
+        timings.contextMs = performance.now() - started;
+        await deliver(job.id, { contextId: savedContext.id, ...content }, null, job.contextId, true, timings);
+      } catch (error) { timings.contextMs = performance.now() - started; if (active === job && !job.controller.signal.aborted) await deliver(job.id, null, error.message || '上下文读取失败。', job.contextId, true, timings); }
       finally { if (active === job) active = null; }
       return;
     }
@@ -66,25 +72,30 @@ export async function attachTarget(target, { enhanceImpl = enhanceWithApi, loadC
     try { args = validateEnhancement(payload); } catch (error) { if (typeof payload.requestId === 'string') await deliver(payload.requestId.slice(0, 80), null, error.message, contextId); return; }
     cancel();
     const job = active = { id: payload.requestId, controller: new AbortController(), contextId };
+    const started = performance.now(), timings = {};
     try {
       const selectedContext = payload.contextId === undefined ? null : savedContext;
       if (payload.contextId !== undefined && (!selectedContext || payload.contextId !== selectedContext.id || selectedContext.threadId !== await currentThread())) throw new Error('引用上下文已失效或不属于当前聊天，请重新读取。');
-      const settings = await loadConfigImpl();
+      const configStarted = performance.now(); let settings;
+      try { settings = await loadConfigImpl(); } finally { timings.configMs = performance.now() - configStarted; }
       if (job.controller.signal.aborted) return;
       if (selectedContext && selectedContext.threadId !== await currentThread()) throw new Error('聊天已切换，已停止发送上下文。');
-      const result = await enhanceImpl({ ...args, ...(selectedContext ? { referenceContext: selectedContext.content } : {}), settings, signal: job.controller.signal });
+      const modelStarted = performance.now(); let result;
+      try { result = await enhanceImpl({ ...args, ...(selectedContext ? { referenceContext: selectedContext.content } : {}), settings, signal: job.controller.signal }); } finally { timings.modelMs = performance.now() - modelStarted; }
       if (selectedContext && selectedContext.threadId !== await currentThread()) throw new Error('聊天已切换，已丢弃旧聊天的增强结果。');
-      if (active === job && !job.controller.signal.aborted) await deliver(job.id, result, null, job.contextId);
+      timings.totalMs = performance.now() - started;
+      if (active === job && !job.controller.signal.aborted) await deliver(job.id, result, null, job.contextId, false, timings);
     } catch (error) {
-      if (active === job && !job.controller.signal.aborted) await deliver(job.id, null, error.message || '增强失败，请检查 API 配置。', job.contextId);
+      timings.totalMs = performance.now() - started;
+      if (active === job && !job.controller.signal.aborted) await deliver(job.id, null, error.message || '增强失败，请检查 API 配置。', job.contextId, false, timings);
     } finally { if (active === job) active = null; }
   });
   client.on('Runtime.executionContextCreated', ({ context }) => {
     if (context.auxData?.isDefault && context.auxData.frameId === mainFrameId) contextId = context.id;
   });
-  client.on('Runtime.executionContextDestroyed', event => { if (event.executionContextId === contextId) { contextId = null; savedContext = null; cancel(); } });
-  client.on('Runtime.executionContextsCleared', () => { contextId = null; savedContext = null; cancel(); });
-  client.on('disconnected', () => { savedContext = null; cancel(); });
+  client.on('Runtime.executionContextDestroyed', event => { if (event.executionContextId === contextId) { contextId = null; savedContext = null; cancel(); contextReader?.close(); } });
+  client.on('Runtime.executionContextsCleared', () => { contextId = null; savedContext = null; cancel(); contextReader?.close(); });
+  client.on('disconnected', () => { savedContext = null; cancel(); contextReader?.close(); });
   await client.ready;
   const tree = await client.send('Page.getFrameTree'); mainFrameId = tree.frameTree.frame.id;
   await client.send('Runtime.enable');
@@ -104,7 +115,7 @@ export async function attachTarget(target, { enhanceImpl = enhanceWithApi, loadC
   await ensure();
   return {
     client, ensure,
-    async remove() { disposed = true; savedContext = null; cancel(); try { if (!client.closed && contextId) await client.evaluate(`globalThis.${STATE}?.destroy()`, contextId); } catch {} client.close(); },
+    async remove() { disposed = true; savedContext = null; cancel(); contextReader?.close(); try { if (!client.closed && contextId) await client.evaluate(`globalThis.${STATE}?.destroy()`, contextId); } catch {} client.close(); },
     async status() { return client.evaluate(`globalThis.${STATE}?.status() ?? null`, contextId); }
   };
 }

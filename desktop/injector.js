@@ -1,37 +1,38 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.4.1';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.5.0';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
   const spark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.75 4.5c.15-.45.78-.45.93 0l1.67 4.8 4.8 1.67c.45.16.45.79 0 .94l-4.8 1.67-1.67 4.8c-.15.45-.78.45-.93 0l-1.67-4.8-4.8-1.67c-.45-.15-.45-.78 0-.94l4.8-1.67Z"/><path d="M18.75 3.75v3.5M17 5.5h3.5"/></svg>';
   const composerSelector = '[data-testid="composer"],.composer-surface-chrome,[class*="ComposerLayoutRoot"],[data-composer-placement="thread"],[data-thread-find-composer],[data-prompt-spark-composer],[data-request-input-activity-root]';
   const style = `
-:host{all:initial;font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;--surface:#fff;--surface-soft:#f5f5f5;--ink:#292929;--muted:#777;--line:#e5e5e5;--hover:rgba(0,0,0,.055);--pressed:rgba(0,0,0,.09);--primary:#242424;--on-primary:#fff;color:var(--ink);color-scheme:light}
-:host([data-theme=dark]){--surface:#292929;--surface-soft:#323232;--ink:#e7e7e7;--muted:#a0a0a0;--line:#414141;--hover:rgba(255,255,255,.075);--pressed:rgba(255,255,255,.12);--primary:#e5e5e5;--on-primary:#242424;color-scheme:dark}
-*{box-sizing:border-box}button,textarea,select{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.4;cursor:default}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #8b8b8b;outline-offset:3px}[hidden]{display:none!important}svg{width:20px;height:20px;display:block}
-.star{display:grid;place-items:center;width:var(--spark-control-size,28px);height:var(--spark-control-size,28px);padding:0;border-radius:50%;color:var(--spark-toolbar-ink,var(--muted));background:transparent;position:relative;border:1px solid transparent;transition:background .14s,color .14s,box-shadow .14s}
-.star svg{width:18px;height:18px;pointer-events:none}.star:hover,.star[aria-expanded=true]{color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 4%,transparent)}.star:active{background:var(--pressed)}
-.star:is(:hover,:focus-visible):after{content:'增强提示词';position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:5px 9px;background:#303030;border:1px solid #454545;color:#f5f5f5;font-size:11px;font-weight:500;line-height:1.5;white-space:nowrap;border-radius:7px;box-shadow:0 3px 10px #0002;pointer-events:none}
-.panel{position:fixed;pointer-events:auto;z-index:2147483646;display:flex;flex-direction:column;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:hidden;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 16px 65px #0002;letter-spacing:normal;text-align:left}
-.head{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;font-weight:650;flex:1;margin:0}.close{width:28px;height:28px;border-radius:7px;font-size:22px;background:none;color:var(--muted)}.close:hover{background:var(--hover)}.sub{margin:4px 0 18px 41px;font-size:11px;color:var(--muted)}.row{display:flex;gap:10px;margin-bottom:16px}.field{flex:1;font-size:10px;color:var(--muted)}.field select{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface);font-size:12px}.label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px}.badge{border-radius:12px;background:var(--surface-soft);color:var(--muted);padding:1px 7px;font-size:9px}.original{max-height:74px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);font-size:11px}.preview{width:100%;min-height:172px;max-height:34vh;display:block;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);line-height:1.8;font-size:12px}.status{font-size:10px;line-height:1.7;color:var(--muted);min-height:34px;margin:10px 0}.status.error{color:#c55a47}.actions{display:flex;gap:8px}.btn{border-radius:8px;padding:10px 12px;font-size:11px;background:var(--surface-soft);color:var(--ink);white-space:nowrap}.btn:hover{filter:brightness(.96)}.primary{flex:1;background:var(--primary);color:var(--on-primary)}.footer{display:flex;justify-content:space-between;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:11px 16px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 6px 30px #0002;font-size:11px}.link{background:none;color:var(--ink);padding:2px;font-size:11px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.panel{resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(320px,calc(100vh - 32px))}.head{cursor:grab;touch-action:none;user-select:none}.head:active{cursor:grabbing}.reset{font-size:11px;width:auto;padding:3px 6px;background:transparent;color:var(--muted);border-radius:6px}.reset:hover{background:var(--hover)}.reply-source{width:100%;min-height:72px;max-height:18vh;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--ink);font-size:12px;line-height:1.7;resize:vertical}.mode-row{margin-bottom:12px}.mode-help{font-size:11px;color:var(--muted);margin:4px 0 12px}.head:focus-visible{outline:1px solid var(--muted);outline-offset:4px}
-.context-view{margin-top:8px}.context-view>summary{cursor:pointer;color:var(--ink);padding:5px 0}.context-list{display:grid;gap:7px;margin:6px 0}.context-card{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.context-card>summary{cursor:pointer;overflow-wrap:anywhere;color:var(--ink)}.context-body{max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 inherit;margin:7px 0;user-select:text}.context-image{display:block;max-width:100%;max-height:320px;object-fit:contain;margin-top:8px}.context-field{display:block;width:100%;min-height:55px;margin:5px 0 8px;padding:7px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;resize:vertical}.context-action{background:var(--surface-soft);color:var(--ink);border-radius:6px;padding:5px 8px;margin:3px 6px 3px 0;font-size:11px}.context-note{margin:5px 0;overflow-wrap:anywhere}.context-card label{display:block;margin-top:7px;color:var(--ink)}
-.head,.bottom{flex:0 0 auto}.head{margin-bottom:14px}.content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 3px 2px 0;flex:1 1 auto}.mode-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}.mode-row .field{flex:1}.mode-row select{margin:0;padding:7px 9px;font-size:12px;background:var(--surface-soft)}.mode-row .options-toggle{padding:6px 9px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;font-size:11px}.options-toggle:hover,.options-toggle[aria-expanded=true]{background:var(--hover);color:var(--ink)}.options-section{padding:12px;background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}.options-section .row{margin:0 0 9px}.window-options{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:10px}.window-options .reset{padding:3px 0}.mode-help{font-size:11px;margin:0 0 8px}.source-view{font-size:11px;color:var(--muted);margin-bottom:10px}.source-view>summary{cursor:pointer;padding:2px 0}.count{float:right;font-size:10px}.source-view .original{margin:6px 0 0}.reply-source{min-height:62px;margin-bottom:10px}.label{font-size:11px}.preview{min-height:192px;max-height:44vh;font-size:12px}.context-view,.history-view{font-size:11px;color:var(--muted);margin:0;border-bottom:1px solid var(--line)}.context-view>summary,.history-view>summary{cursor:pointer;padding:9px 0;color:var(--ink)}.summary-meta{color:var(--muted);font-size:10px;margin-left:7px;overflow-wrap:anywhere}.context-view.has-gap>summary .summary-meta,.attachment-alert{color:#b76443}:host([data-theme=dark]) .context-view.has-gap>summary .summary-meta,:host([data-theme=dark]) .attachment-alert{color:#e5a184}.attachment-summary,.attachment-alert{font-size:11px;overflow-wrap:anywhere;margin:6px 0}.context-note{font-size:11px}.history-status{overflow-wrap:anywhere}.bottom{padding-top:10px}.status,.apply-reason{font-size:11px;line-height:1.6;min-height:0;margin:0 0 9px;overflow-wrap:anywhere;max-height:15vh;overflow:auto}.status:empty{display:none}.apply-reason{color:var(--muted)}.actions{gap:7px}.actions .btn{padding:9px 10px}.footer{border:0;margin-top:8px;padding:0;font-size:10px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.context-card[open]{margin-bottom:5px}summary:focus-visible{outline:2px solid #8b8b8b;outline-offset:2px;border-radius:3px}
+:host{all:initial;font:12px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;--surface:#fff;--surface-soft:#f5f5f5;--ink:#292929;--muted:#737373;--line:#e4e4e4;--hover:#ededed;--pressed:#e5e5e5;--primary:#292929;--on-primary:#fff;--warning:#9b542e;--error:#b64236;color:var(--ink);color-scheme:light}
+:host([data-theme=dark]){--surface:#292929;--surface-soft:#313131;--ink:#ececec;--muted:#aaa;--line:#444;--hover:#3a3a3a;--pressed:#424242;--primary:#ededed;--on-primary:#242424;--warning:#e5ad88;--error:#f29a8f;color-scheme:dark}
+*{box-sizing:border-box}button,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:default}button,textarea,select{transition:border-color .12s,background .12s,color .12s}button:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #8c9daa;outline-offset:2px}[hidden]{display:none!important}svg{display:block;width:18px;height:18px;pointer-events:none}
+.star{display:grid;place-items:center;width:var(--spark-control-size,28px);height:var(--spark-control-size,28px);padding:0;border-radius:50%;color:var(--spark-toolbar-ink,var(--muted));background:transparent;position:relative;border:1px solid transparent}.star:hover,.star[aria-expanded=true]{color:var(--ink);background:var(--hover)}.star:active{background:var(--pressed)}.star:is(:hover,:focus-visible):after{content:'增强提示词';position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:5px 9px;background:#303030;border:1px solid #454545;color:#f5f5f5;font-size:11px;white-space:nowrap;border-radius:7px;box-shadow:0 3px 10px #0002;pointer-events:none}
+.panel{position:fixed;pointer-events:auto;z-index:2147483646;display:flex;flex-direction:column;width:460px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:hidden;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 18px 65px #0003;letter-spacing:normal;text-align:left;resize:both;min-width:min(340px,calc(100vw - 24px));min-height:min(360px,calc(100vh - 32px))}
+.head{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-bottom:16px;cursor:grab;touch-action:none;user-select:none}.head:active{cursor:grabbing}.head:focus-visible{outline:2px solid #8c9daa;outline-offset:3px;border-radius:8px}.mark{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft)}.head h2{font-size:16px;line-height:1.4;font-weight:620;flex:1;margin:0}.close,.icon-button{display:grid;place-items:center;padding:0;width:32px;height:32px;flex:0 0 32px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted)}.close svg,.icon-button svg{width:16px;height:16px}.close:hover,.icon-button:hover{background:var(--hover);color:var(--ink)}
+.content :is(button,select,textarea,summary):focus-visible{outline-offset:-2px}select:focus-visible{border-color:#8c9daa}.content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px;flex:1 1 auto}.mode-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}.field{display:block;flex:1;min-width:0;font-size:11px;color:var(--muted)}select{display:block;width:100%;height:36px;margin-top:6px;padding:6px 30px 6px 10px;appearance:none;border:1px solid var(--line);border-radius:8px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23949494' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--ink);font-size:12px}.mode{margin:0;background-color:var(--surface-soft)}.options-toggle{display:flex;align-items:center;gap:5px;min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:11px}.options-toggle:hover,.options-toggle[aria-expanded=true]{background:var(--surface-soft);color:var(--ink)}.options-toggle svg{width:13px;height:13px;transition:transform .12s}.options-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.options-section{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);margin-bottom:14px}.row{display:flex;gap:12px}.window-options{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:10px;color:var(--muted)}.reset,.link{border:0;background:transparent;color:var(--muted);padding:2px 0;font-size:11px}.reset:hover,.link:hover{color:var(--ink);text-decoration:underline}.mode-help{font-size:11px;color:var(--muted);margin:0 0 8px}
+.source-view{font-size:11px;color:var(--muted);margin-bottom:12px}.source-view>summary{cursor:pointer;line-height:24px}.count{float:right;font-size:10px}.original{max-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);font-size:12px}.reply-source,.preview,.context-field{display:block;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:12px;line-height:1.8;resize:vertical}.reply-source{min-height:64px;max-height:18vh;margin-bottom:12px;background:var(--surface-soft)}.label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-bottom:7px}.badge{font-size:10px;padding:1px 7px;border-radius:5px;background:var(--surface-soft);color:var(--muted)}.preview{min-height:172px;max-height:42vh}.preview[readonly]{color:var(--muted)}
+.context-view,.history-view{margin:0;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}.context-view>summary,.history-view>summary{cursor:pointer;padding:10px 0;color:var(--ink)}.summary-meta{color:var(--muted);font-size:10px;margin-left:8px;overflow-wrap:anywhere}.has-gap>summary .summary-meta,.attachment-alert,.history-alert{color:var(--warning)}input[type=checkbox]{accent-color:var(--primary);vertical-align:-2px;margin:0 5px 0 0}.attachment-summary,.attachment-alert,.history-alert{font-size:11px;overflow-wrap:anywhere;margin:7px 0}.history-alert{padding:8px 10px;background:var(--surface-soft);border-radius:8px}.context-note,.history-status{font-size:11px;line-height:1.7;overflow-wrap:anywhere;margin:8px 0}.context-list{display:grid;gap:7px;margin:7px 0}.context-card{border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}.context-card>summary{cursor:pointer;overflow-wrap:anywhere;color:var(--ink)}.context-card[open]{margin-bottom:5px}.context-body{max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:7px 0;user-select:text}.context-image{display:block;max-width:100%;max-height:320px;object-fit:contain;margin-top:8px}.context-field{min-height:60px;margin:6px 0 9px;padding:8px;font-size:11px;border-radius:8px;background:var(--surface-soft)}.context-card label{display:block;margin-top:7px;color:var(--ink)}.context-action{border:1px solid var(--line);border-radius:7px;background:var(--surface-soft);color:var(--ink);padding:5px 8px;margin:3px 5px 5px 0;font-size:11px}.context-action:hover{background:var(--hover)}
+.bottom{flex:0 0 auto;padding-top:12px}.status,.apply-reason{font-size:11px;line-height:1.6;margin:0 0 10px;overflow-wrap:anywhere;max-height:14vh;overflow:auto;color:var(--muted)}.status:empty{display:none}.status.error{color:var(--error)}.status.pending:after{content:attr(data-elapsed);margin-left:7px;color:var(--muted)}.status.pending:before{content:'';display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:7px;border:1.5px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite}.actions{display:flex;gap:8px;align-items:center}.btn{display:flex;justify-content:center;align-items:center;gap:5px;min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:20px;background:var(--surface-soft);color:var(--ink);white-space:nowrap}.btn:hover:enabled{background:var(--hover)}.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.btn.primary:hover:enabled{background:var(--primary);filter:brightness(.92)}.apply{flex:1}.regenerate.primary{flex:1}.regenerate.primary~.apply{flex:0 1 auto}.btn svg{width:14px;height:14px}.footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:10px;line-height:1.6;margin-top:9px}.options-summary{text-align:right}.timing-view{font-size:10px;color:var(--muted);margin:7px 0 0}.timing-view>summary{cursor:pointer}.timing-summary{margin:5px 0 0;line-height:1.6;overflow-wrap:anywhere}
+.toast{position:fixed;pointer-events:auto;z-index:2147483646;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:0 6px 30px #0002;font-size:12px}.toast .link{color:var(--ink)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}@media(max-width:400px){.panel{padding:16px}.actions{gap:6px}.btn{font-size:11px;padding:7px 8px}.window-options{flex-wrap:wrap;gap:4px 10px}}
 `;
   const host = document.createElement('div'); host.id = 'prompt-spark-desktop-panel';
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${style}</style><section class="panel" hidden role="dialog" aria-label="增强提示词" aria-modal="false">
-<div class="head" tabindex="0" title="拖动移动；方向键移动；Alt＋方向键调整大小；双击复位"><span class="mark">${spark}</span><h2>增强提示词</h2><button class="close" type="button" aria-label="关闭">×</button></div>
-<div class="content"><div class="mode-row"><label class="field"><span class="sr-only">优化模式</span><select class="mode"><option value="enhance">增强提示词</option><option value="reply">快速优化答复</option></select></label><button type="button" class="options-toggle" aria-expanded="false" aria-controls="spark-options">选项</button></div>
-<div class="options-section" id="spark-options" hidden><div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div><div class="window-options"><button class="reset" type="button" aria-label="重置窗口位置和大小">复位窗口</button><span>拖动标题移动 · 右下角缩放</span></div></div>
-<p class="mode-help" hidden>保留你的原意，只整理表达，不补充信息。</p><details class="source-view"><summary>原始输入<span class="count"></span></summary><p class="original"></p></details><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴准备回复的文字，再点“优化预览”。"></textarea><label class="label" for="spark-desktop-preview"><span>优化结果 · 可编辑</span><span class="badge" title="草稿及已勾选的参考内容发送至你配置的模型 API">模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="优化后的文字将显示在这里"></textarea>
+<div class="head" tabindex="0" title="拖动移动；方向键移动；Alt＋方向键调整大小；双击复位"><span class="mark">${spark}</span><h2>增强提示词</h2><button class="close" type="button" aria-label="关闭" title="关闭（Esc）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+<div class="content"><div class="mode-row"><label class="field"><span class="sr-only">优化模式</span><select class="mode"><option value="enhance">增强提示词</option><option value="reply">快速优化答复</option></select></label><button type="button" class="options-toggle" aria-expanded="true" aria-controls="spark-options">选项<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div>
+<div class="options-section" id="spark-options"><div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div><div class="window-options"><button class="reset" type="button" aria-label="重置窗口位置和大小">复位窗口</button><span>拖动标题移动 · 右下角缩放</span></div></div>
+<p class="mode-help" hidden>保留你的原意，只整理表达，不补充信息。</p><details class="source-view"><summary>原始输入<span class="count"></span></summary><p class="original"></p></details><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴准备回复的文字，再点“优化预览”。"></textarea><label class="label" for="spark-desktop-preview"><span>优化结果</span><span class="badge result-state" title="草稿及已勾选的参考内容发送至你配置的模型 API">等待优化</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="优化后的文字将显示在这里"></textarea>
 <details class="context-view"><summary>附件与注释<span class="summary-meta context-summary-text">无附件 · 可补充</span></summary><label><input class="include-attachments" type="checkbox" checked> 结合附件与注释（发送至配置的模型 API）</label><div class="attachment-summary"></div><p class="context-note">仅查看、刷新和补充不会调用模型。支持图片和 UTF-8 文本；PDF／Word 请补充文本或截图。单文件 ≤ 4 MiB，合计 ≤ 12 MiB，最多发送 8 项。</p><div class="context-list"></div><button type="button" class="context-action refresh-attachments">刷新查看</button><button type="button" class="context-action add-attachments">补充文件／图片</button></details><p class="attachment-alert" role="status" hidden></p><input class="attachment-files" type="file" multiple hidden><input class="attachment-replacement" type="file" hidden>
-<details class="history-view"><summary>当前对话上下文<span class="summary-meta history-summary">未引用</span></summary><p>只读取当前输入框所属聊天在本机保存的最近最多 4 轮，不调用原生侧聊天，不包含工具输出或内部推理。</p><button class="context-action history-read" type="button">读取当前对话记录</button><p class="history-status" role="status">先读取并检查内容，再勾选用于增强；不会自动携带整个聊天。</p><textarea class="context-field history-preview" readonly hidden aria-label="实际读取的对话上下文" style="height:160px"></textarea><label><input class="include-history" type="checkbox" disabled> 使用以上已读取背景（发送至配置的模型 API）</label></details></div>
-<div class="bottom"><p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" hidden></p><div class="actions"><button class="btn regenerate" type="button">优化预览</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换草稿</button><button class="btn primary cancel" type="button" hidden>取消优化</button></div><div class="footer"><span>替换后不会发送 · 支持撤销</span><span class="options-summary">自动识别 · 适度增强</span></div></div></section>
-<div class="toast" role="status" hidden><span></span><button class="link undo" type="button">撤销替换</button><button class="link dismiss" type="button" aria-label="关闭提示">×</button></div>`;
+<details class="history-view"><summary>当前对话上下文<span class="summary-meta history-summary">自动引用 · 等待读取</span></summary><label><input class="include-history" type="checkbox" checked> 自动读取并引用此聊天背景（发送至配置的模型 API）</label><p>只读取当前输入框所属聊天在本机保存的最近最多 4 轮，不调用原生侧聊天，不包含工具输出或内部推理。</p><button class="context-action history-read" type="button">刷新对话背景</button><p class="history-status" role="status">增强时自动读取实际可获取的背景；可展开核对内容及范围，也可取消勾选。</p><textarea class="context-field history-preview" readonly hidden aria-label="实际读取的对话上下文" style="height:160px"></textarea></details><p class="history-alert" role="status" hidden></p></div>
+<div class="bottom"><p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" hidden></p><div class="actions"><button class="btn regenerate" type="button">优化预览</button><button class="btn copy" type="button" disabled>复制</button><button class="btn apply" type="button" disabled>替换草稿</button><button class="btn cancel" type="button" hidden>取消优化</button></div><div class="footer"><span>替换后不会发送 · 支持撤销</span><span class="options-summary">自动识别 · 适度增强</span></div><details class="timing-view" hidden><summary>本次耗时<span class="timing-total"></span></summary><p class="timing-summary"></p></details></div></section>
+<div class="toast" role="status" hidden><span></span><button class="link undo" type="button">撤销替换</button><button class="icon-button dismiss" type="button" aria-label="关闭提示"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>`;
   document.documentElement.append(host);
   const $ = selector => root.querySelector(selector);
   const panel = $('.panel'), preview = $('#spark-desktop-preview');
@@ -45,7 +46,8 @@
   let manualPosition = false, moving = null;
   let contextReadNumber = 0, contextItems = [], replacementTarget = null, contextScope = null, scopeEditor = null;
   const fileReplacements = new Map(), annotationSupplements = new Map();
-  let historyPending = null, historyData = null;
+  let historyPending = null, historyData = null, historyWaiter = null, historyTimer = null;
+  let historyFailure = '', historyAttempted = false, activeTiming = null, uiReadyMs = 0;
   const disposers = [];
   function on(node, name, callback, options) { node.addEventListener(name, callback, options); disposers.push(() => node.removeEventListener(name, callback, options)); }
   function route() { return location.pathname + location.search + location.hash; }
@@ -132,29 +134,74 @@
   }
   function updateButtons() {
     const reason = replacementReason();
+    const busy = !!pending || !!historyPending, outdated = ready && snapshot && !matches(snapshot);
     $('.apply').disabled = !!reason;
     $('.apply').title = reason || '只替换文字，保留输入框外的附件，不会发送';
     $('.apply-reason').textContent = reason; $('.apply-reason').hidden = !reason || !ready || $('.status').textContent === reason;
-    $('.copy').disabled = !ready || !!pending || !preview.value.trim();
-    $('.copy').hidden = !ready;
-    $('.apply').hidden = !ready;
-    $('.regenerate').disabled = !!pending || !!historyPending || writing;
-    $('.regenerate').hidden = !!pending || !!historyPending;
-    $('.regenerate').classList.toggle('primary', !ready);
-    $('.regenerate').textContent = ready ? '重新优化' : '优化预览';
-    $('.cancel').hidden = !pending && !historyPending;
+    $('.copy').disabled = busy || writing || !preview.value.trim();
+    $('.copy').classList.toggle('primary', ready && !!reason && !outdated && !$('.copy').disabled);
+    $('.copy').title = outdated || !ready ? '复制当前预览；它尚未按最新输入更新' : '复制当前优化结果';
+    $('.regenerate').disabled = busy || writing;
+    $('.regenerate').classList.toggle('primary', !ready || outdated);
+    $('.apply').classList.toggle('primary', !reason);
+    $('.regenerate').textContent = busy ? '处理中' : preview.value ? '重新优化' : '优化预览';
+    $('.cancel').hidden = !busy;
     $('.cancel').textContent = historyPending ? '取消读取' : '取消优化';
     $('.history-read').disabled = !!historyPending || writing;
-    $('.include-history').disabled = !!historyPending || !historyData?.messages.length;
-    $('.history-summary').textContent = historyPending ? '正在读取…' : $('.include-history').checked && historyData?.messages.length ? `已引用 ${historyData.messages.length} 条 · 将发送至模型 API` : historyData?.messages.length ? '已读取 · 未引用' : '未引用';
+    $('.include-history').disabled = writing;
+    $('.history-summary').textContent = !$('.include-history').checked ? '已关闭' : historyPending ? '正在读取…' : historyFailure ? '未读取 · 本次未引用' : historyData?.messages.length ? `已读取 ${historyData.messages.length} 条 · 范围有限` : historyAttempted ? '无可用背景 · 本次未引用' : '自动引用 · 等待读取';
+    $('.history-alert').hidden = !$('.include-history').checked || !historyAttempted || !!historyPending || (!historyFailure && !!historyData?.messages.length);
+    $('.history-alert').textContent = historyFailure ? `上下文未读取：${historyFailure} 本次仅使用草稿及已选附件。` : '当前没有可获取的已完成对话背景，本次仅使用草稿及已选附件。';
+    $('.history-view').classList.toggle('has-gap', !!historyFailure && $('.include-history').checked);
+    preview.readOnly = busy;
+    preview.setAttribute('aria-busy', String(busy));
+    $('.result-state').textContent = busy ? historyPending ? '读取背景中' : '正在优化' : outdated || (!ready && preview.value) ? '待重新优化' : ready ? reason ? '仅可复制' : '可编辑' : '等待优化';
+    $('.status').classList.toggle('pending', busy);
     $('.options-summary').textContent = $('.mode').value === 'reply' ? '保留原意 · 仅整理表达' : `${$('.scene').selectedOptions[0].textContent} · ${$('.strength').selectedOptions[0].textContent}`;
   }
-  function send(payload) { try { request(JSON.stringify(payload)); } catch { pending = null; historyPending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
+  function send(payload) { try { request(JSON.stringify(payload)); } catch { if (historyPending) finishHistory({ requestId: historyPending, error: '辅助程序连接已断开。' }); pending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
   function cancel() {
     if (pending) send({ type: 'CANCEL', requestId: pending });
-    if (historyPending) { send({ type: 'CANCEL', requestId: historyPending }); $('.history-status').textContent = '已取消读取；未引用当前对话。'; }
+    if (historyPending) { send({ type: 'CANCEL', requestId: historyPending }); historyFailure = '已取消读取；重新优化时会再次尝试。'; $('.history-status').textContent = historyFailure; }
     historyPending = null;
-    pending = null; panel.setAttribute('aria-busy', 'false'); updateButtons();
+    clearTimeout(historyTimer); historyTimer = null;
+    const waiter = historyWaiter; historyWaiter = null;
+    pending = null; waiter?.resolve(null); panel.setAttribute('aria-busy', 'false'); updateButtons();
+  }
+  function renderTiming() {
+    if (!activeTiming) return;
+    const elapsed = Math.round(performance.now() - activeTiming.started), format = n => `${(Math.max(0, n) / 1000).toFixed(2)} 秒`;
+    $('.timing-view').hidden = false;
+    $('.timing-total').textContent = ` · ${format(elapsed)}`;
+    $('.timing-summary').textContent = [['界面就绪', activeTiming.uiMs], ['附件读取', activeTiming.attachmentMs], ['对话背景', activeTiming.contextMs], ['配置读取', activeTiming.configMs], ['模型请求', activeTiming.modelMs]].filter(([,v]) => Number.isFinite(v)).map(([label,value])=>`${label} ${format(value)}`).join(' · ') + '。附件与背景并行读取；模型请求含网络及服务处理，不能据此拆分服务端耗时。';
+  }
+  function readHistory(automatic = false) {
+    historyData = null; historyFailure = ''; historyAttempted = true;
+    $('.history-preview').value = ''; $('.history-preview').hidden = true;
+    historyPending = `${Date.now()}-${++requestNumber}`;
+    $('.history-status').textContent = '正在读取当前聊天的有限保存记录；不会创建侧聊天。'; updateButtons();
+    const promise = new Promise(resolve => { historyWaiter = { resolve, automatic, started: performance.now() }; });
+    const id = historyPending;
+    historyTimer = setTimeout(() => { if (historyPending === id) { send({type:'CANCEL',requestId:id}); finishHistory({requestId:id,error:'读取超时，请重试或关闭背景引用。'}); } }, 22000);
+    send({type:'READ_CONTEXT',requestId:id});
+    return promise;
+  }
+  function finishHistory(message) {
+    if (message?.requestId !== historyPending) return;
+    const waiter = historyWaiter; historyWaiter = null; historyPending = null; clearTimeout(historyTimer); historyTimer = null;
+    if (activeTiming && waiter) {
+      activeTiming.contextMs = message.result?.timings?.contextMs ?? message.timings?.contextMs ?? performance.now()-waiter.started;
+      for (const key of ['startupMs','metadataMs','turnsMs']) { const value=(message.result?.timings || message.timings || {})[key]; if(Number.isFinite(value))activeTiming[key]=value; }
+    }
+    if (message.error) { historyData = null; historyFailure = message.error; $('.history-status').textContent = message.error; }
+    else if (message.result?.contextId && Array.isArray(message.result.messages)) {
+      historyData = message.result; historyFailure = '';
+      $('.history-status').textContent = historyData.scope;
+      $('.history-preview').value = historyData.messages.map(item => `${item.role === 'user' ? '用户' : '助手'}：${item.text}`).join('\n\n');
+      $('.history-preview').hidden = !historyData.messages.length;
+    } else { historyData = null; historyFailure = '本机接口没有返回有效的对话背景。'; $('.history-status').textContent = historyFailure; }
+    if (!waiter?.automatic) showStatus(historyFailure || (historyData?.messages.length ? '背景已刷新；重新优化后用于结果。' : '没有可读取的已完成对话背景。'), !!historyFailure);
+    updateButtons(); schedulePosition(); waiter?.resolve(historyData);
   }
   function stale() { if (!panel.hidden && (ready || pending) && snapshot && !matches(snapshot) && !writing) { showStatus('当前草稿、附件或聊天已变化，请重新增强后再替换。', true); updateButtons(); } }
   // Scope is the active composer only. Never scrape messages, other chats, or arbitrary file paths.
@@ -163,7 +210,29 @@
   function composerImages() { return composer ? [...composer.querySelectorAll('img')].filter(img => img.closest(attachmentSelector) || editor?.contains(img)) : []; }
   function currentFiles() { return composer ? [...composer.querySelectorAll('input[type=file]')].flatMap(input => [...(input.files || [])]) : []; }
   function attachmentFingerprint() {
-    return JSON.stringify({ images: composerImages().map(img => img.currentSrc || img.src), nodes: attachmentNodes().map(node => node.textContent), native: readComposerContext(composer).map(item => [item.sourceId, item.quote, item.comment, item.text, item.reason, item.file && [item.file.name,item.file.size,item.file.lastModified]]), files: [...currentFiles(), ...($('.attachment-files').files || [])].map(file => [file.name, file.size, file.lastModified]), replacements: [...fileReplacements].map(([key,file]) => [key,file.name,file.size,file.lastModified]), supplements: [...annotationSupplements] });
+    const records = readComposerContext(composer);
+    const readable = item => item.file instanceof File || typeof item.text === 'string' || (item.kind === 'annotation' && !item.reason);
+    const semanticNodes = new Set(records.filter(readable).map(item => item.node));
+    // File objects are immutable. Identity catches a newly supplied file even when its
+    // name, size and timestamp match, without reading or caching its bytes here.
+    const identities = attachmentFingerprint.fileIds ||= new WeakMap();
+    function fileKey(file) {
+      if (!identities.has(file)) identities.set(file, attachmentFingerprint.nextFileId = (attachmentFingerprint.nextFileId || 0) + 1);
+      return [identities.get(file), file.name, file.size, file.lastModified, file.type];
+    }
+    function semanticKey(item) {
+      if (item.file instanceof File) return ['file', fileKey(item.file)];
+      if (item.kind === 'annotation' && !item.reason) return ['annotation', item.sourceId, item.quote, item.comment];
+      if (typeof item.text === 'string') {
+        // A native name or explicit filename is meaningful; a fallback label may
+        // contain upload progress or other presentation text unrelated to the body.
+        const explicitName = item.node?.getAttribute('data-filename') || item.node?.getAttribute('aria-label');
+        const name = explicitName || (item.name !== item.node?.textContent.trim() ? item.name : null);
+        return ['text', name, item.text];
+      }
+      return [item.sourceId, item.name, item.quote, item.comment, item.text, item.reason, item.declaredCount];
+    }
+    return JSON.stringify({ images: composerImages().map(img => img.currentSrc || img.src), nodes: attachmentNodes().filter(node => ![...semanticNodes].some(semantic => semantic === node || node.contains(semantic))).map(node => node.textContent), native: records.map(semanticKey), files: [...currentFiles(), ...($('.attachment-files').files || [])].map(fileKey), replacements: [...fileReplacements].map(([key,file]) => [key, fileKey(file)]), supplements: [...annotationSupplements] });
   }
   function fileDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('无法读取文件')); reader.readAsDataURL(file); }); }
   async function collectAttachments() {
@@ -317,7 +386,7 @@
     const scope = editor ? `${route()}|${conversationKey(editor)}` : null;
     if (scope !== contextScope || scopeEditor !== editor) {
       if (historyPending) cancel();
-      historyData = null; $('.include-history').checked = false; $('.history-preview').value = ''; $('.history-preview').hidden = true; $('.history-status').textContent = '尚未读取当前聊天；切换聊天后不会沿用旧背景。';
+      historyData = null; historyFailure = ''; historyAttempted = false; $('.history-preview').value = ''; $('.history-preview').hidden = true; $('.history-status').textContent = '增强时会读取当前聊天；不会沿用旧聊天背景。';
       contextScope = scope; scopeEditor = editor; contextReadNumber++; contextItems = []; replacementTarget = null;
       fileReplacements.clear(); annotationSupplements.clear(); $('.attachment-files').value = ''; $('.attachment-replacement').value = ''; renderContext([]); updateButtons();
     }
@@ -345,31 +414,33 @@
     stale(); schedulePosition();
   }
   async function generate() {
-    cancel(); ready = false; preview.value = '';
+    cancel(); ready = false;
     if (!editor?.isConnected) { updateButtons(); return showStatus('请先聚焦聊天输入框。', true); }
     snapshot = takeSnapshot();
     const text = $('.mode').value === 'reply' ? $('.reply-source').value : snapshot.text;
     $('.original').textContent = snapshot.text || '还没有输入内容'; $('.count').textContent = `${text.length.toLocaleString()} 字符`;
     const id = pending = `${Date.now()}-${++requestNumber}`;
-    panel.setAttribute('aria-busy', 'true'); showStatus('正在读取当前附件…原始草稿会保留。'); updateButtons();
+    activeTiming = {started:performance.now(),uiMs:uiReadyMs}; $('.timing-view').hidden = true;
+    panel.setAttribute('aria-busy', 'true'); showStatus('正在准备附件和当前对话背景…'); updateButtons();
     try {
-      const items = await refreshContext();
+      if (text.length > 20000) { cancel(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
+      const historyTask = text.trim() && $('.include-history').checked ? readHistory(true) : Promise.resolve(null);
+      const attachmentStarted = performance.now();
+      const [items, background] = await Promise.all([refreshContext().then(items=>{if(pending===id){activeTiming.attachmentMs=performance.now()-attachmentStarted;if(!items)cancel();}return items;}),historyTask]);
       if (pending !== id) return;
       if (!items) { cancel(); return; }
       if (!text.trim()) { cancel(); return showStatus('可展开查看附件和注释；写下准备发送的文字后再增强。'); }
-      if (text.length > 20000) { cancel(); return showStatus('草稿超过 20,000 字符，请缩短后再增强。', true); }
       const attachments = $('.include-attachments').checked ? items.map(item => ({ name: item.originalName ? (item.originalName + '（已补充：' + item.name + '）').slice(0,200) : item.name, type: item.type, ...(item.type === 'text' ? { text: item.text } : item.type === 'image' ? { dataUrl: item.dataUrl } : { reason: item.reason }) })) : [];
       if (!matches(snapshot)) { cancel(); return showStatus('读取期间草稿或附件已变化，请重新增强。', true); }
-      showStatus('正在调用你配置的模型…原始草稿会保留。');
-      if ($('.include-history').checked && !historyData?.messages.length) { cancel(); return showStatus('请先读取当前对话记录并检查内容。', true); }
-      send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, ...($('.include-history').checked ? { contextId: historyData.contextId } : {}), scene: $('.scene').value, strength: $('.strength').value });
+      showStatus('正在请求模型优化…');
+      send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, ...($('.include-history').checked && background?.messages.length ? { contextId: background.contextId } : {}), scene: $('.scene').value, strength: $('.strength').value });
     } catch (error) { if (pending === id) { cancel(); showStatus(error.message, true); } }
   }
   function syncMode() {
     const reply = $('.mode').value === 'reply'; $('.reply-source').hidden = !reply; $('.source-view').hidden = reply; $('.mode-help').hidden = !reply; $('.scene').disabled = $('.strength').disabled = reply;
     $('.head h2').textContent = reply ? '快速优化答复' : '增强提示词';
   }
-  function open(quick = false) { discover(); if (!editor) return; if (quick || composer.matches('[data-request-input-activity-root]')) $('.mode').value = 'reply'; $('.reply-source').value = read(editor); syncMode(); panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.head').focus({ preventScroll: true }); }
+  function open(quick = false) { const opened=performance.now(); discover(); if (!editor) return; if (quick || composer.matches('[data-request-input-activity-root]')) $('.mode').value = 'reply'; $('.reply-source').value = read(editor); syncMode(); panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); generate(); position(); $('.head').focus({ preventScroll: true }); requestAnimationFrame(()=>{uiReadyMs=performance.now()-opened;if(activeTiming)activeTiming.uiMs=uiReadyMs;}); }
   function close() { cancel(); panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (triggerHost.isConnected) trigger.focus({ preventScroll: true }); }
   async function replace(saved, text) {
     if (!matches(saved)) throw new Error('草稿或聊天已变化，已停止替换。');
@@ -427,10 +498,9 @@
   on($('.refresh-attachments'), 'click', () => refreshContext());
   on($('.history-read'), 'click', event => {
     if (!event.isTrusted) return;
-    discover(); cancel(); ready = false; historyData = null; $('.include-history').checked = false; $('.history-preview').value = ''; $('.history-preview').hidden = true;
-    historyPending = `${Date.now()}-${++requestNumber}`; $('.history-status').textContent = '正在读取当前聊天的已保存记录；不会创建侧聊天或调用模型。'; updateButtons();
+    discover(); cancel(); ready = false;
     showStatus('正在读取当前对话记录…');
-    send({ type: 'READ_CONTEXT', requestId: historyPending });
+    readHistory();
   });
   on($('.include-history'), 'change', () => { cancel(); ready = false; showStatus('上下文引用已更新，请重新增强。'); updateButtons(); });
   on(preview, 'input', updateButtons);
@@ -463,24 +533,15 @@
   on(document, 'scroll', schedulePosition, { capture: true, passive: true });
   const observer = new MutationObserver(() => { if (!discoveryTimer) discoveryTimer = setTimeout(() => { discoveryTimer = null; discover(); }, 160); });
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  const interval = setInterval(discover, 1000);
+  const interval = setInterval(() => { discover(); $('.status').dataset.elapsed = (pending || historyPending) && activeTiming ? `${Math.floor((performance.now()-activeTiming.started)/1000)} 秒` : ''; }, 1000);
   globalThis[KEY] = {
     version: VERSION,
     contextIdentity() { return editor?.isConnected && eligible(editor) && composer?.isConnected && composer.closest('[data-app-shell-active-page="false"]') === null ? getComposerThreadIdentity(composer) : null; },
-    deliverContext(message) {
-      if (message?.requestId !== historyPending) return;
-      historyPending = null;
-      if (message.error) { historyData = null; $('.history-status').textContent = message.error; showStatus(message.error, true); }
-      else if (message.result?.contextId && Array.isArray(message.result.messages)) {
-        historyData = message.result; $('.history-status').textContent = historyData.scope + (historyData.messages.length ? '请检查后勾选引用，再重新增强。' : '当前没有可用的已完成对话文字。');
-        $('.history-preview').value = historyData.messages.map(message => `${message.role === 'user' ? '用户' : '助手'}：${message.text}`).join('\n\n'); $('.history-preview').hidden = !historyData.messages.length;
-        showStatus(historyData.messages.length ? '对话记录已读取，检查后勾选引用。' : '当前没有可用的已完成对话文字。');
-      }
-      updateButtons(); schedulePosition();
-    },
+    deliverContext: finishHistory,
     deliver(message) {
       if (message?.requestId !== pending) return;
       pending = null; panel.setAttribute('aria-busy', 'false');
+      if (activeTiming) { const parts = message.result?.timings || message.timings || {}; for (const key of ['configMs','modelMs']) if(Number.isFinite(parts[key])) activeTiming[key]=parts[key]; renderTiming(); }
       if (message.error) { ready = false; showStatus(message.error, true); }
       else if (typeof message.result?.text === 'string' && message.result.text.trim() && message.result.text.length <= 40000) {
         preview.value = message.result.text; ready = true;

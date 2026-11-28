@@ -16,9 +16,10 @@ let contextResponseMode = 'normal';
 let responseMode = 'normal';
 const original = '帮我写一份项目周报，说明进展、问题和下周计划。';
 const enhanced = '请基于我提供的项目信息撰写周报，包含本周进展、遇到的问题和下周计划。缺失的信息用明确占位符标注，不编造项目事实。';
+const fixtureThreadId = '11111111-2222-7333-8444-555555555555';
 const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Prompt Spark · 桌面辅助兼容性测试</title><style>
 body{background:#f7f8f3;color:#30392a;font:15px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;margin:0;padding:55px}main{max-width:780px;margin:0 auto}header{display:flex;align-items:center;gap:12px;color:#6c7e56;font-size:13px}h1{font-size:36px;line-height:1.5;font-weight:500;letter-spacing:-1px;margin:30px 0 10px}p{color:#8e9b7d;font-size:13px}.chat{height:240px;border:1px dashed #dbe2cd;border-radius:18px;padding:25px;background:#f1f4e9;margin:35px 0 28px}.composer-surface-chrome{border:1px solid #d9e2ca;background:white;border-radius:20px;padding:20px}.ProseMirror,textarea{min-height:80px;outline:none;width:100%;border:0;font:14px/1.8 inherit;color:#37472b;resize:vertical}.toolbar{display:flex;align-items:center;justify-content:flex-end;gap:9px}.toolbar button{border:0;cursor:pointer;border-radius:50%;width:34px;height:34px;background:#35452b;color:#fff;font-size:22px}.attachment{display:inline-block;border:1px solid #dce4cf;border-radius:8px;padding:3px 9px;font-size:11px;color:#899a72;margin-bottom:10px}footer{font-size:11px;color:#a6af99;margin-top:16px}
-</style><main><header>✧ &nbsp; PROMPT SPARK <span style="margin-left:auto;font-size:10px">独立测试窗口 · 不是真实聊天</span></header><h1>一点灵感，<br>让表达更清楚。</h1><p>星光按钮 → 模型增强 → 预览 → 替换草稿 → 撤销</p><div class="chat">测试场景：中文草稿、多行内容、附件保留、输入变化保护。<br>这个窗口用于验证桌面辅助程序，不会发送聊天消息。</div><form class="composer-surface-chrome" data-testid="composer"><div class="attachment" data-attachment>附件保留测试.txt</div><div class="ProseMirror" contenteditable="true" role="textbox" aria-label="聊天输入框">${original}</div><div class="toolbar"><button type="submit" aria-label="发送消息">↑</button></div></form><footer>增强稿只会写入草稿，发送操作仍由你决定。</footer></main><script>
+</style><main><header>✧ &nbsp; PROMPT SPARK <span style="margin-left:auto;font-size:10px">独立测试窗口 · 不是真实聊天</span></header><h1>一点灵感，<br>让表达更清楚。</h1><p>星光按钮 → 模型增强 → 预览 → 替换草稿 → 撤销</p><div class="chat">测试场景：中文草稿、多行内容、附件保留、输入变化保护。<br>这个窗口用于验证桌面辅助程序，不会发送聊天消息。</div><form class="composer-surface-chrome" data-testid="composer" data-thread-id="${fixtureThreadId}"><div class="attachment" data-attachment>附件保留测试.txt</div><div class="ProseMirror" contenteditable="true" role="textbox" aria-label="聊天输入框">${original}</div><div class="toolbar"><button type="submit" aria-label="发送消息">↑</button></div></form><footer>增强稿只会写入草稿，发送操作仍由你决定。</footer></main><script>
 window.submitted=0;window.controlledValue='';document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();window.submitted++});document.addEventListener('input',e=>{if(e.target.matches('.ProseMirror,textarea'))window.controlledValue=e.target.innerText??e.target.value});
 </script><script type="importmap">${JSON.stringify({ imports: Object.fromEntries(['prosemirror-model', 'prosemirror-state', 'prosemirror-view', 'prosemirror-transform', 'prosemirror-history', 'orderedmap', 'rope-sequence'].map(name => [name, `/modules/${name}`])) })}</script><script type="module">
 import {Schema} from 'prosemirror-model'; import {EditorState} from 'prosemirror-state'; import {EditorView} from 'prosemirror-view'; import {history} from 'prosemirror-history';
@@ -52,7 +53,12 @@ try {
   context = await chromium.launchPersistentContext(profile, { executablePath: executable, headless: true, viewport: { width: 1180, height: 900 }, args: ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1'] });
   const debugPort = Number((await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
   const page = context.pages()[0]; page.setDefaultTimeout(10000); await page.goto(origin); await page.waitForFunction(() => !!window.pmView);
-  daemon = runCompanion({ port: debugPort, expectedPid: 1, binary: 'fixture-only', runtimeRoot: path.join(scratch, 'runtime'), fixtureOrigin: origin, verifyOwner: async () => {}, readContextImpl: async ({threadId}) => { contextReads.push(threadId);if(contextResponseMode==='slow')await new Promise(resolve=>setTimeout(resolve,800));return {scope:'本机保存的最近 4 轮，存在更早未包含的记录；不代表完整历史。',messages:[{role:'user',text:'上下文测试：只优化措辞，旧的卸载请求已经撤销。'},{role:'assistant',text:'保留原意，不补充事实。'}]}; }, loadConfigImpl: async () => ({ apiKey: 'fake-test-key', baseUrl: `${origin}/v1`, model: 'simulated-model' }), signal: abort.signal });
+  daemon = runCompanion({ port: debugPort, expectedPid: 1, binary: 'fixture-only', runtimeRoot: path.join(scratch, 'runtime'), fixtureOrigin: origin, verifyOwner: async () => {}, readContextImpl: async ({threadId}) => {
+    contextReads.push(threadId); const mode = contextResponseMode;
+    await new Promise(resolve=>setTimeout(resolve,mode==='slow'?800:20));
+    if (mode==='error') throw new Error('当前聊天的已保存记录无法读取（模拟故障），本次没有可用背景。');
+    return {scope:'本机保存的最近 4 轮，存在更早未包含的记录；不代表完整历史。',messages:mode==='empty'?[]:[{role:'user',text:'上下文测试：只优化措辞，旧的卸载请求已经撤销。'},{role:'assistant',text:'保留原意，不补充事实。'}]};
+  }, loadConfigImpl: async () => ({ apiKey: 'fake-test-key', baseUrl: `${origin}/v1`, model: 'simulated-model' }), signal: abort.signal });
   const button = page.locator('#prompt-spark-desktop-button').getByRole('button', { name: '增强提示词' });
   const panel = page.locator('#prompt-spark-desktop-panel');
   const editor = page.locator('.ProseMirror');
@@ -63,6 +69,8 @@ try {
   const showContext = async () => { if (!(await panel.locator('.context-view').evaluate(el => el.open))) await panel.locator('.context-view > summary').click(); };
   const expandCard = async card => { if (!(await card.evaluate(el => el.open))) await card.locator(':scope > summary').click(); };
   const showOptions = async () => { if (!(await panel.locator('.options-section').isVisible())) await panel.locator('.options-toggle').click(); };
+  const showHistory = async () => { if (!(await panel.locator('.history-view').evaluate(el=>el.open))) await panel.locator('.history-view > summary').click(); };
+  const waitContextRead = async () => { await page.waitForFunction(()=>!document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.history-read').disabled); };
   async function check(name, fn) { await fn(); results.push(name); console.log(`PASS ${name}`); }
   await check('injection adds exactly one toolbar button and keeps sibling attachment', async () => {
     await button.waitFor(); assert.equal(await page.locator('#prompt-spark-desktop-button').count(), 1); assert.equal(await page.locator('[data-attachment]').count(), 1);
@@ -91,17 +99,22 @@ try {
     await open(); assert.equal(await preview.inputValue(), enhanced); assert.equal(await draft(), original);
     const parts = requests[0].messages.find(m => m.role === 'user').content;
     assert.equal(parts[0].text, original); assert.match(JSON.stringify(parts), /无法读取正文/); assert.equal(await page.evaluate(() => window.submitted), 0);
+    assert.equal(contextReads.at(-1), fixtureThreadId); assert.match(JSON.stringify(parts), /上下文测试/);
     const docs = fileURLToPath(new URL('../docs/', import.meta.url)); await mkdir(docs, { recursive: true });
     await page.screenshot({ path: path.join(docs, 'desktop-preview.png') });
   });
-  await check('compact defaults keep preview, unreadable attachment feedback and primary action visible', async () => {
-    assert.equal(await panel.locator('.options-section').isVisible(), false);
+  await check('expanded defaults keep settings, unreadable feedback and primary action reachable', async () => {
+    assert.equal(await panel.locator('.options-section').isVisible(), true);
+    assert.equal(await panel.locator('.options-toggle').getAttribute('aria-expanded'), 'true');
+    assert.equal(await panel.locator('.include-history').isChecked(), true);
+    assert.equal(await panel.locator('.include-history').isEnabled(), true);
     assert.equal(await panel.locator('.original').isVisible(), false);
     assert.equal(await panel.locator('.context-list').isVisible(), false);
     assert.equal(await panel.locator('.history-read').isVisible(), false);
     assert.match(await panel.locator('.context-view > summary').innerText(), /未读取/);
     assert.match(await panel.locator('.attachment-alert').innerText(), /不会包含未读取的正文/);
-    assert.equal(await status.innerText(), '');
+    assert.equal(await panel.locator('.close svg').count(), 1);
+    const closeBox = await panel.locator('.close').boundingBox(); assert.equal(closeBox.width, 32); assert.equal(closeBox.height, 32);
     await page.locator('[data-testid=composer]').evaluate(el=>el.style.cssText='position:fixed;bottom:12px;left:12px;width:calc(100vw - 24px);box-sizing:border-box');
     await page.setViewportSize({width: 1180, height: 650});
     await page.waitForTimeout(150);
@@ -111,16 +124,57 @@ try {
     await page.setViewportSize({width:1180,height:900});
     await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('style'));
   });
+  await check('native selects keep complete keyboard focus rings and retain popup and selection controls', async () => {
+    for(const selector of ['.mode','.scene','.strength']){
+      const control=panel.locator(selector),value=await control.inputValue();await control.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+      const geometry=await control.evaluate(el=>{
+        const css=getComputedStyle(el),box=el.getBoundingClientRect(),clip=el.closest('.content').getBoundingClientRect(),outward=Math.max(0,parseFloat(css.outlineWidth)+parseFloat(css.outlineOffset));
+        return {focused:el.matches(':focus-visible'),outline:parseFloat(css.outlineWidth),left:box.left-outward-clip.left,top:box.top-outward-clip.top,right:clip.right-box.right-outward,bottom:clip.bottom-box.bottom-outward};
+      });
+      assert.equal(geometry.focused,true);assert.ok(geometry.outline>0,'A visible focus indicator must remain');
+      for(const edge of ['left','top','right','bottom'])assert.ok(geometry[edge]>=-.5,`${selector} focus ring must fit inside the ${edge} scroll boundary`);
+      await control.click();assert.equal(await control.evaluate(el=>el.matches(':open')),true,'An actual click opens the native menu');
+      await page.keyboard.press('Escape');assert.equal(await control.evaluate(el=>el.matches(':open')),false);assert.equal(await control.inputValue(),value);assert.equal(await panel.locator('.panel').isVisible(),true);
+      await page.keyboard.press('Alt+ArrowDown');assert.equal(await control.evaluate(el=>el.matches(':open')),true,'Keyboard opens the native menu');
+      await page.keyboard.press('Escape');assert.equal(await control.inputValue(),value);
+    }
+    const before=requests.length;await panel.locator('.scene').focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowDown');assert.equal(await panel.locator('.scene').inputValue(),'general');
+    assert.equal(requests.length,before,'Keyboard selection changes local settings without a model call');
+    await page.keyboard.press('Home');assert.equal(await panel.locator('.scene').inputValue(),'auto');await panel.locator('.regenerate').click();await waitReady();
+  });
   await check('options stay local until a clear preview action is requested', async () => {
-    const before = requests.length;
+    const before = requests.length, readsBefore = contextReads.length;
     await showOptions(); await panel.locator('.scene').selectOption('writing');
-    assert.equal(requests.length, before); assert.equal(await apply.isVisible(), false);
-    assert.equal(await panel.locator('.regenerate').innerText(), '优化预览');
+    assert.equal(requests.length, before); assert.equal(contextReads.length, readsBefore); assert.equal(await apply.isDisabled(), true);
+    assert.equal(await apply.isVisible(), true);assert.equal(await panel.locator('.regenerate').evaluate(el=>el.classList.contains('primary')), true);
     assert.match(await panel.locator('.options-summary').innerText(), /写作表达/);
     await panel.locator('.options-toggle').click(); await panel.locator('.regenerate').click(); await waitReady();
     assert.equal(requests.length, before + 1); assert.match(await panel.locator('.options-summary').innerText(), /写作表达/);
     await showOptions(); await panel.locator('.scene').selectOption('auto');
     await panel.locator('.options-toggle').click(); await panel.locator('.regenerate').click(); await waitReady();
+    await showOptions();
+  });
+  await check('hovered primary buttons retain their theme background and readable text contrast', async () => {
+    const composer=page.locator('[data-testid=composer]');
+    const assertPrimaryHover=async control=>{
+      await control.hover();await page.waitForTimeout(200);
+      const colors=await control.evaluate(el=>{
+        const css=getComputedStyle(el),probe=document.createElement('span');probe.style.color='var(--primary)';el.getRootNode().append(probe);
+        const expected=getComputedStyle(probe).color;probe.remove();return {background:css.backgroundColor,foreground:css.color,expected};
+      });
+      assert.equal(colors.background,colors.expected,'Hover must retain the primary theme token');
+      const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(value=>{value/=255;return value<=.04045?value/12.92:((value+.055)/1.055)**2.4;}).reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0);
+      const values=[luminance(colors.background),luminance(colors.foreground)].sort((a,b)=>a-b);
+      assert.ok((values[1]+.05)/(values[0]+.05)>=4.5,'Enabled primary label needs readable contrast');
+    };
+    for(const [theme,background] of [['light','#fff'],['dark','#292929']]){
+      await composer.evaluate((el,value)=>el.style.backgroundColor=value,background);
+      await page.waitForFunction(value=>document.querySelector('#prompt-spark-desktop-panel').dataset.theme===value,theme);
+      await assertPrimaryHover(apply);
+    }
+    const before=requests.length;await panel.locator('.scene').selectOption('writing');await assertPrimaryHover(panel.locator('.regenerate'));assert.equal(requests.length,before);
+    await panel.locator('.scene').selectOption('auto');await panel.locator('.regenerate').click();await waitReady();
+    await composer.evaluate(el=>el.style.removeProperty('background-color'));await page.waitForFunction(()=>document.querySelector('#prompt-spark-desktop-panel').dataset.theme==='light');
   });
   await check('expanded detail scrolls independently while actions remain reachable on small screens', async () => {
     await page.locator('[data-testid=composer]').evaluate(el=>el.style.cssText='position:fixed;bottom:12px;left:12px;width:calc(100vw - 24px);box-sizing:border-box');
@@ -142,6 +196,7 @@ try {
   await check('draft edits after preview block replacement', async () => {
     await open(); await editor.fill('用户刚刚写下的新内容'); await page.waitForTimeout(180); assert.equal(await apply.isDisabled(), true);
     assert.equal(await panel.locator('.apply-reason').isVisible(), false, 'Do not repeat the stale-draft warning');
+    assert.equal(await panel.locator('.regenerate').evaluate(el=>el.classList.contains('primary')),true);assert.equal(await panel.locator('.copy').isEnabled(),true);
     assert.match(await status.innerText(), /变化/); await panel.locator('.close').click(); await editor.fill(original);
   });
   await check('late results cannot overwrite edits made during API request', async () => {
@@ -173,7 +228,7 @@ try {
   await check('same-route chat identity changes also invalidate a preview', async () => {
     await open(); await page.locator('[data-testid=composer]').evaluate(el => el.setAttribute('data-thread-id', 'another-thread'));
     await page.waitForTimeout(1100); assert.equal(await apply.isDisabled(), true); await panel.locator('.close').click();
-    await page.locator('[data-testid=composer]').evaluate(el => el.removeAttribute('data-thread-id'));
+    await page.locator('[data-testid=composer]').evaluate((el,id) => el.setAttribute('data-thread-id',id), fixtureThreadId);
   });
   await check('HTML-like prompt text is displayed as text and never executes', async () => {
     const hostile = '<img src=x onerror="window.promptWasExecuted=true"> 请写一份报告';
@@ -184,12 +239,15 @@ try {
     assert.equal(await page.evaluate(() => window.promptWasExecuted === true), false); await panel.locator('.close').click(); await page.evaluate(text => window.setDraftText(text), original);
   });
   await check('API authentication failures preserve draft and do not echo provider error bodies', async () => {
-    responseMode = 'error'; await button.click(); await page.waitForTimeout(400); assert.equal(await apply.isDisabled(), true);
+    const priorResult=await preview.inputValue();responseMode = 'error'; await button.click(); await page.waitForFunction(()=>document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.status').textContent.includes('拒绝访问')); assert.equal(await apply.isDisabled(), true);
     assert.match(await status.innerText(), /拒绝访问/); assert.ok(!(await status.innerText()).includes('provider secret')); assert.equal(await draft(), original);
+    assert.equal(await preview.inputValue(),priorResult);assert.equal(await panel.locator('.copy').isEnabled(),true,'An earlier result remains available to copy after a failed retry');
     await panel.locator('.close').click(); responseMode = 'normal';
   });
   await check('cancel ignores the eventual API result and leaves input unchanged', async () => {
-    responseMode = 'slow'; await button.click(); await panel.locator('.cancel').click(); await page.waitForTimeout(1100);
+    responseMode = 'slow'; const before=requests.length;await button.click(); await page.waitForFunction(()=>document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.status').textContent.includes('模型'));
+    assert.equal(await preview.getAttribute('readonly'), '');assert.equal(await panel.locator('.copy').isDisabled(),true);await panel.locator('.cancel').click(); await page.waitForTimeout(1100);
+    assert.equal(requests.length,before+1);
     assert.match(await status.innerText(), /已取消/); assert.equal(await apply.isDisabled(), true); assert.equal(await draft(), original);
     await panel.locator('.close').click(); responseMode = 'normal';
   });
@@ -213,7 +271,8 @@ try {
     await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);assert.match(await status.innerText(),/附件或聊天已变化/);assert.equal(await panel.locator('.apply-reason').isVisible(),false);await panel.locator('.close').click();
   });
   await check('attachment opt-out sends only text and manual UTF-8 text can be included', async () => {
-    await button.click();await waitReady();await showContext();await panel.locator('.include-attachments').uncheck();await panel.locator('.regenerate').click();await waitReady();assert.equal(requests.at(-1).messages[1].content,original);
+    await button.click();await waitReady();await showContext();await panel.locator('.include-attachments').uncheck();await panel.locator('.regenerate').click();await waitReady();
+    const sent=requests.at(-1).messages[1].content;assert.equal(sent[0].text,original);assert.ok(!JSON.stringify(sent).includes('image_url'));assert.ok(!JSON.stringify(sent).includes('按钮截图.png'));
     await panel.locator('.attachment-files').setInputFiles({name:'repro.md',mimeType:'text/markdown',buffer:Buffer.from('已确认：按钮灰色。原因待验证。')});
     await panel.locator('.include-attachments').check();await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/原因待验证/);await panel.locator('.close').click();
     await panel.locator('.attachment-files').setInputFiles([]);
@@ -259,9 +318,19 @@ try {
     await page.waitForTimeout(180);assert.equal(requests.length,before);card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/这是补充原文件的完整正文/);assert.match(await card.textContent(),/missing-original.md/);assert.ok(!(await card.textContent()).includes('未向面板提供'));
     await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/按钮禁用条件/);await panel.locator('.close').click();
   });
+  await check('attachment status labels do not invalidate a result but changed File objects do', async () => {
+    await page.locator('[data-attachment]').evaluate(node=>{
+      node.innerHTML='<span>stable-file.txt</span><span class="upload-status">上传完成</span>';
+      node.__reactFiber$sparkFixture={memoizedProps:{file:new File(['body one'],'stable-file.txt',{type:'text/plain',lastModified:123})},return:null};
+    });
+    await open();await page.locator('.upload-status').evaluate(el=>el.textContent='同步完成');await page.waitForTimeout(1100);
+    assert.equal(await apply.isEnabled(),true);assert.ok(!(await status.innerText()).includes('已变化'));
+    await page.locator('[data-attachment]').evaluate(node=>node.__reactFiber$sparkFixture.memoizedProps.file=new File(['body two'],'stable-file.txt',{type:'text/plain',lastModified:123}));
+    await page.waitForTimeout(1100);assert.equal(await apply.isDisabled(),true);assert.match(await status.innerText(),/已变化/);await panel.locator('.close').click();
+  });
   await check('viewing an accessible native File with empty draft calls no model and never executes markup', async () => {
     await page.locator('[data-attachment]').evaluate(node=>{node.textContent='safe.md';node.__reactFiber$sparkFixture={memoizedProps:{file:new File(['<img src=x onerror="window.contextExecuted=true">\n正文可见'], 'safe.md',{type:'text/markdown'})},return:null};});
-    await page.evaluate(()=>window.setDraftText(''));const before=requests.length;await button.click();await page.waitForTimeout(180);await showContext();const card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/正文可见/);assert.equal(await card.locator('img').count(),0);assert.equal(requests.length,before);assert.equal(await page.evaluate(()=>window.contextExecuted===true),false);
+    await page.evaluate(()=>window.setDraftText(''));const before=requests.length,readsBefore=contextReads.length;await button.click();await page.waitForTimeout(180);await showContext();const card=panel.locator('.context-card[data-kind=file]');await expandCard(card);assert.match(await card.textContent(),/正文可见/);assert.equal(await card.locator('img').count(),0);assert.equal(requests.length,before);assert.equal(contextReads.length,readsBefore);assert.equal(await page.evaluate(()=>window.contextExecuted===true),false);
     await panel.locator('.refresh-attachments').click();await page.waitForTimeout(150);assert.equal(requests.length,before);await panel.locator('.close').click();await page.evaluate(text=>window.setDraftText(text),original);
   });
   await check('manual file and annotation supplements do not leak across chats', async () => {
@@ -284,7 +353,7 @@ try {
     await page.mouse.move(resized.x+resized.width-3,resized.y+resized.height-3);await page.mouse.down();await page.mouse.move(resized.x+resized.width+37,resized.y+resized.height-25,{steps:6});await page.mouse.up();
     assert.ok((await surface.boundingBox()).width>resized.width);
     await page.setViewportSize({width:390,height:650});await page.waitForTimeout(250);const small=await surface.boundingBox();assert.ok(small.x>=0&&small.y>=0&&small.x+small.width<=390&&small.y+small.height<=650);
-    await showOptions();await panel.locator('.reset').click();await panel.locator('.options-toggle').click();await page.setViewportSize({width:1180,height:900});await page.waitForTimeout(250);assert.equal(Math.round((await surface.boundingBox()).width),430);await panel.locator('.close').click();
+    await showOptions();await panel.locator('.reset').click();await page.setViewportSize({width:1180,height:900});await page.waitForTimeout(250);assert.equal(Math.round((await surface.boundingBox()).width),460);await panel.locator('.close').click();
   });
   await check('native question reply field gets quick mode and replacement targets only that field', async () => {
     await page.evaluate(()=>{const card=document.createElement('section');card.setAttribute('data-request-input-activity-root','request-1');card.style.cssText='position:fixed;top:15px;left:35px;width:750px;background:white;padding:12px;z-index:20';card.innerHTML='<p>请选择你的方案</p><div data-request-input-other-row style="display:flex;gap:8px"><input type="text" aria-label="其他答复" style="flex:1;min-width:100px;height:36px"><button type="button">发送</button></div>';document.body.append(card);card.querySelector('input').value='第二个，不过还没有确定';window.questionSubmitted=0;card.querySelector('button').onclick=()=>window.questionSubmitted++;});
@@ -300,25 +369,63 @@ try {
     await page.waitForTimeout(300); await open(); await apply.click(); await page.waitForTimeout(160);
     assert.equal(await editor.inputValue(), enhanced); await panel.locator('.undo').click(); await page.waitForTimeout(160); assert.equal(await editor.inputValue(), '第一行\n第二行');
   });
-  await check('history is opt-in, local read is previewed, and only checked background reaches the API', async () => {
-    assert.equal(contextReads.length,0);await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','11111111-2222-7333-8444-555555555555'));await page.waitForTimeout(250);await open();
-    await panel.locator('.history-view > summary').click();const before=requests.length;await panel.locator('.history-read').click();await page.waitForFunction(()=>!document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.history-preview').hidden);
-    assert.equal(requests.length,before);assert.equal(await panel.locator('.include-history').isChecked(),false);assert.match(await panel.locator('.history-preview').inputValue(),/卸载请求已经撤销/);assert.match(await panel.locator('.history-status').innerText(),/不代表完整历史/);
-    await panel.locator('.include-history').check();await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/上下文测试/);
-    await panel.locator('.include-history').uncheck();await panel.locator('.regenerate').click();await waitReady();assert.ok(!JSON.stringify(requests.at(-1).messages[1]).includes('上下文测试'));await panel.locator('.close').click();
+  await check('current saved background is read and used by default; manual refresh remains local', async () => {
+    await open();await showHistory();
+    assert.equal(await panel.locator('.include-history').isChecked(),true);assert.equal(await panel.locator('.include-history').isEnabled(),true);
+    assert.equal(contextReads.at(-1),fixtureThreadId);assert.match(JSON.stringify(requests.at(-1).messages[1]),/上下文测试/);
+    assert.match(await panel.locator('.history-preview').inputValue(),/卸载请求已经撤销/);assert.match(await panel.locator('.history-status').innerText(),/不代表完整历史/);
+    const before=requests.length,readsBefore=contextReads.length;await panel.locator('.history-read').click();await waitContextRead();
+    assert.equal(requests.length,before);assert.equal(contextReads.length,readsBefore+1);
+    const afterRefresh=contextReads.length;await panel.locator('.regenerate').click();await waitReady();assert.equal(contextReads.length,afterRefresh+1,'Regeneration refreshes saved context rather than reusing an old snapshot');
+    await panel.locator('.close').click();
   });
-  await check('chat changes during context read discard the result and never read a guessed ID', async () => {
-    await open();contextResponseMode='slow';await panel.locator('.history-read').click();await page.waitForTimeout(100);await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','aaaaaaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));await page.waitForTimeout(950);assert.equal(await panel.locator('.include-history').isDisabled(),true);assert.equal(await panel.locator('.history-preview').isVisible(),false);
-    contextResponseMode='normal';await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('data-thread-id'));await page.waitForTimeout(250);const before=contextReads.length;await panel.locator('.history-read').click();await page.waitForTimeout(250);assert.equal(contextReads.length,before);assert.match(await panel.locator('.history-status').innerText(),/可靠的聊天 ID/);
-    await panel.locator('.history-view > summary').click();assert.match(await status.innerText(),/可靠的聊天 ID/);await panel.locator('.history-view > summary').click();await panel.locator('.close').click();
+  await check('context opt-out skips reads and survives chat switches until explicitly enabled', async () => {
+    await open();await showHistory();await panel.locator('.include-history').uncheck();
+    const readsBefore=contextReads.length;await panel.locator('.regenerate').click();await waitReady();
+    assert.equal(contextReads.length,readsBefore);assert.ok(!JSON.stringify(requests.at(-1).messages[1]).includes('上下文测试'));
+    await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','aaaaaaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));await page.waitForTimeout(1100);
+    assert.equal(await panel.locator('.include-history').isChecked(),false);await panel.locator('.regenerate').click();await waitReady();assert.equal(contextReads.length,readsBefore);
+    await panel.locator('.close').click();await page.locator('[data-testid=composer]').evaluate((el,id)=>el.setAttribute('data-thread-id',id),fixtureThreadId);await page.waitForTimeout(250);await open();
+    await showHistory();await panel.locator('.include-history').check();await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/上下文测试/);await panel.locator('.close').click();
   });
-  await check('context reads can be cancelled from the fixed action area after collapsing details', async () => {
-    await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','11111111-2222-7333-8444-555555555555'));await page.waitForTimeout(250);await open();
-    contextResponseMode='slow';const before=requests.length;await panel.locator('.history-read').click();await panel.locator('.history-view > summary').click();
-    assert.equal(await panel.locator('.cancel').innerText(),'取消读取');await panel.locator('.cancel').click();await page.waitForTimeout(900);
-    assert.equal(requests.length,before);assert.equal(await panel.locator('.include-history').isDisabled(),true);assert.equal(await panel.locator('.history-preview').isVisible(),false);
-    assert.match(await status.innerText(),/已取消/);assert.equal(await panel.locator('.regenerate').isVisible(),true);
+  await check('unavailable or empty saved context is disclosed while enhancement uses only actual inputs', async () => {
+    for(const mode of ['error','empty']){
+      contextResponseMode=mode;await open();assert.equal(await panel.locator('.history-alert').isVisible(),true);
+      assert.match(await panel.locator('.history-alert').innerText(),/未|没有|无法/);assert.ok(!JSON.stringify(requests.at(-1).messages[1]).includes('上下文测试'));
+      assert.equal(await panel.locator('.history-preview').evaluate(el=>el.hidden),true);assert.equal(await draft(),'第一行\n第二行');await panel.locator('.close').click();
+    }
+    contextResponseMode='normal';await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('data-thread-id'));await page.waitForTimeout(250);
+    const readsBefore=contextReads.length;await open();assert.equal(contextReads.length,readsBefore);assert.match(await panel.locator('.history-alert').innerText(),/聊天 ID/);assert.ok(!JSON.stringify(requests.at(-1).messages[1]).includes('上下文测试'));
+    await panel.locator('.close').click();await page.locator('[data-testid=composer]').evaluate((el,id)=>el.setAttribute('data-thread-id',id),fixtureThreadId);await page.waitForTimeout(250);
+  });
+  await check('chat changes during automatic context read discard the result before any model call', async () => {
+    contextResponseMode='slow';const before=requests.length;await button.click();await page.waitForTimeout(100);
+    await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','aaaaaaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));await page.waitForTimeout(1100);
+    assert.equal(requests.length,before);assert.equal(await apply.isDisabled(),true);assert.equal(await panel.locator('.history-preview').evaluate(el=>el.hidden),true);
+    contextResponseMode='normal';await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('data-thread-id'));await page.waitForTimeout(250);await showHistory();
+    const readsBefore=contextReads.length;await panel.locator('.history-read').click();await waitContextRead();assert.equal(contextReads.length,readsBefore);
+    await panel.locator('.history-view > summary').click();assert.match(await panel.locator('.history-alert').innerText(),/可靠的聊天 ID/);await panel.locator('.close').click();
+    await page.locator('[data-testid=composer]').evaluate((el,id)=>el.setAttribute('data-thread-id',id),fixtureThreadId);await page.waitForTimeout(250);
+  });
+  await check('automatic context reads can be cancelled without sending a late model request', async () => {
+    contextResponseMode='slow';const before=requests.length;await button.click();await page.waitForTimeout(100);
+    assert.equal(await panel.locator('.cancel').isVisible(),true);assert.equal(await panel.locator('.copy').isDisabled(),true);assert.equal(await apply.isDisabled(),true);
+    await panel.locator('.cancel').click();await page.waitForTimeout(900);assert.equal(requests.length,before);assert.equal(await panel.locator('.history-preview').evaluate(el=>el.hidden),true);
+    assert.match(await status.innerText(),/已取消/);assert.equal(await panel.locator('.regenerate').isEnabled(),true);assert.equal(await panel.locator('.include-history').isEnabled(),true);
     contextResponseMode='normal';await panel.locator('.close').click();
+  });
+  await check('slow source stages stay responsive and report context and model timings separately', async () => {
+    contextResponseMode='slow';responseMode='slow';
+    await page.evaluate(()=>document.querySelector('#prompt-spark-desktop-button').addEventListener('click',()=>{const started=performance.now();requestAnimationFrame(()=>{window.fixtureFirstReadyMs=performance.now()-started;});},{capture:true,once:true}));
+    await button.click();await page.waitForTimeout(100);
+    assert.equal(await panel.locator('.panel').isVisible(),true);assert.equal(await preview.evaluate(el=>el.readOnly),true);assert.equal(await apply.isDisabled(),true);
+    await waitReady();assert.equal(await preview.evaluate(el=>el.readOnly),false);assert.equal(await panel.locator('.timing-view').isVisible(),true);
+    await panel.locator('.timing-view > summary').click();const timing=await panel.locator('.timing-summary').innerText();assert.match(timing,/上下文|对话背景/);assert.match(timing,/模型/);assert.match(timing,/\d/);assert.ok(!timing.includes('上下文测试'));
+    const contextSeconds=Number(timing.match(/对话背景\s+([\d.]+)\s+秒/)?.[1]),modelSeconds=Number(timing.match(/模型请求\s+([\d.]+)\s+秒/)?.[1]);
+    assert.ok(contextSeconds>=.7,'Report the measured context delay');assert.ok(modelSeconds>=.8,'Report the measured model delay separately');
+    const uiMs=await page.evaluate(()=>window.fixtureFirstReadyMs);assert.ok(Number.isFinite(uiMs)&&uiMs>=0);
+    console.log(`TIMING ${JSON.stringify({scenario:'delayed synthetic context and model',uiMs:Number(uiMs.toFixed(2)),contextMs:Math.round(contextSeconds*1000),modelMs:Math.round(modelSeconds*1000),stageDurationsRoundedByDisplay:true})}`);
+    await panel.locator('.timing-view > summary').click();contextResponseMode='normal';responseMode='normal';await panel.locator('.close').click();
   });
   await check('companion stop removes injected controls without touching the input', async () => {
     const state = JSON.parse(await readFile(path.join(scratch, 'runtime/state.json'), 'utf8'));
