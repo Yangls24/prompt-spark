@@ -1,10 +1,11 @@
 import { loadConfig, resolveConfigPath } from './config.mjs';
 import { enhanceWithApi, validateInput } from './api.js';
 import { validateAttachments } from './attachments.js';
+import { validateReferenceContext } from './reference-context.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const SCENES = ['auto', 'general', 'writing', 'coding', 'learning', 'analysis'];
 const STRENGTHS = ['concise', 'balanced', 'detailed'];
 const MAX_FRAME_BYTES = 18 * 1024 * 1024;
@@ -20,6 +21,7 @@ const TOOLS = [
         scene: { type: 'string', enum: SCENES, default: 'auto' },
         strength: { type: 'string', enum: STRENGTHS, default: 'balanced' },
         mode: { type: 'string', enum: ['enhance', 'reply'], default: 'enhance', description: 'reply minimally clarifies an answer to an assistant question, without adding facts or making decisions.' },
+        referenceContext: { type: 'object', description: 'Only context the user authorized and the caller actually sees in this chat; this tool does not fetch chat history.', properties: { scope: { type: 'string', maxLength: 500 }, messages: { type: 'array', maxItems: 24, items: { type: 'object', properties: { role: { type: 'string', enum: ['user','assistant'] }, text: { type: 'string', minLength: 1, maxLength: 24000 } }, required: ['role','text'], additionalProperties: false } } }, required: ['scope','messages'], additionalProperties: false },
         attachments: { type: 'array', maxItems: 8, description: 'Only user-designated attachment content, never arbitrary paths or URLs.', items: { oneOf: [
           { type: 'object', properties: { name: { type: 'string', maxLength: 200 }, type: { const: 'image' }, dataUrl: { type: 'string', maxLength: 5600000 } }, required: ['name', 'type', 'dataUrl'], additionalProperties: false },
           { type: 'object', properties: { name: { type: 'string', maxLength: 200 }, type: { const: 'text' }, text: { type: 'string', maxLength: 60000 } }, required: ['name', 'type', 'text'], additionalProperties: false },
@@ -90,9 +92,9 @@ export function createRpcHandler({ loadConfigImpl = loadConfig, enhanceImpl = en
           }
         }
         if (params.name !== 'enhance_prompt') return rpcError(-32602, 'Unknown tool.');
-        if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).some(key => !['text', 'scene', 'strength', 'attachments', 'mode'].includes(key)) || (args.mode !== undefined && !['enhance', 'reply'].includes(args.mode)) ||
+        if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).some(key => !['text', 'scene', 'strength', 'attachments', 'mode', 'referenceContext'].includes(key)) || (args.mode !== undefined && !['enhance', 'reply'].includes(args.mode)) ||
           (args.scene !== undefined && !SCENES.includes(args.scene)) || (args.strength !== undefined && !STRENGTHS.includes(args.strength))) return rpcError(-32602, 'Invalid enhancement arguments.');
-        try { validateInput(args.text); validateAttachments(args.attachments); } catch (error) { return response({ result: failure(error.message) }); }
+        try { validateInput(args.text); validateAttachments(args.attachments); validateReferenceContext(args.referenceContext); } catch (error) { return response({ result: failure(error.message) }); }
         if (pending.has(request.id)) return rpcError(-32600, 'Request id already in use.');
         if (pending.size >= 4) return response({ result: failure('同时进行的增强请求过多，请等待或取消已有请求。') });
         const controller = new AbortController();
@@ -100,7 +102,7 @@ export function createRpcHandler({ loadConfigImpl = loadConfig, enhanceImpl = en
         try {
           const settings = await loadConfigImpl();
           if (controller.signal.aborted) return response({ result: failure('已取消增强。') });
-          const enhanced = await enhanceImpl({ text: args.text, scene: args.scene || 'auto', strength: args.strength || 'balanced', ...(args.mode !== undefined ? { mode: args.mode } : {}), ...(args.attachments !== undefined ? { attachments: validateAttachments(args.attachments) } : {}), settings, signal: controller.signal });
+          const enhanced = await enhanceImpl({ text: args.text, scene: args.scene || 'auto', strength: args.strength || 'balanced', ...(args.mode !== undefined ? { mode: args.mode } : {}), ...(args.attachments !== undefined ? { attachments: validateAttachments(args.attachments) } : {}), ...(args.referenceContext !== undefined ? { referenceContext: validateReferenceContext(args.referenceContext) } : {}), settings, signal: controller.signal });
           if (controller.signal.aborted) return response({ result: failure('已取消增强。') });
           return response({ result: { ...result(enhanced.text), structuredContent: enhanced } });
         } catch (error) {

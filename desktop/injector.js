@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.3.1';
+  const KEY = '__PROMPT_SPARK_DESKTOP__', VERSION = '0.4.0';
   if (globalThis[KEY]) return;
   const request = globalThis.__promptSparkDesktopRequest;
   if (typeof request !== 'function') return;
@@ -28,6 +28,7 @@
 <div class="row"><label class="field">使用场景<select class="scene"><option value="auto">自动识别</option><option value="general">通用</option><option value="writing">写作表达</option><option value="coding">编程开发</option><option value="learning">学习理解</option><option value="analysis">分析研究</option></select></label><label class="field">增强程度<select class="strength"><option value="concise">轻量补充</option><option value="balanced" selected>适度增强</option><option value="detailed">更完整</option></select></label></div>
 <div class="label"><span>原始输入</span><span class="count"></span></div><p class="original"></p><textarea class="reply-source" hidden aria-label="准备回复 GPT 的文字" placeholder="输入或粘贴你准备回复 GPT 的答复，仅整理表达，不添加信息。"></textarea><label class="label" for="spark-desktop-preview"><span>优化预览 · 可编辑</span><span class="badge">自己的模型 API</span></label><textarea class="preview" id="spark-desktop-preview" spellcheck="false" placeholder="正在整理你的想法…"></textarea>
 <div class="attachment-info" style="font-size:11px;margin-top:10px;color:var(--muted)"><label><input class="include-attachments" type="checkbox" checked> 结合当前附件与注释（发送至已配置的模型 API）</label><div class="attachment-summary" aria-live="polite"></div><details class="context-view"><summary>查看附件正文与注释内容</summary><p class="context-note">展开、刷新和补充不额外调用模型。只读取当前输入区；勾选后，内容会随增强请求发送。</p><div class="context-list"></div><button type="button" class="context-action refresh-attachments">刷新查看</button><button type="button" class="context-action add-attachments">补充原文件／图片／文本</button></details><input class="attachment-files" type="file" multiple hidden><input class="attachment-replacement" type="file" hidden></div>
+<details class="history-view" style="font-size:11px;margin-top:12px;color:var(--muted)"><summary style="cursor:pointer">引用当前对话上下文 · 默认关闭</summary><p>只读取当前输入框所属聊天在本机保存的最近最多 4 轮，不调用原生侧聊天，不包含工具输出或内部推理。</p><button class="context-action history-read" type="button">读取当前对话记录</button><p class="history-status" role="status">尚未读取。先读取并检查内容，再勾选用于增强；不会自动携带整个聊天。</p><textarea class="context-field history-preview" readonly hidden aria-label="实际读取的对话上下文" style="height:160px"></textarea><label><input class="include-history" type="checkbox" disabled> 使用以上已读取背景（发送至配置的模型 API）</label></details>
 <p class="status" role="status" aria-live="polite"></p><p class="apply-reason" role="status" style="font-size:11px;color:var(--muted);margin:0 0 10px" hidden></p><div class="actions"><button class="btn regenerate" type="button">重新增强</button><button class="btn copy" type="button" disabled>复制</button><button class="btn primary apply" type="button" disabled>替换输入框 ↗</button><button class="btn cancel" type="button" hidden>取消</button></div><div class="footer"><span>只处理当前草稿 · 不会自动发送</span><span>Prompt Spark</span></div></section>
 <div class="toast" role="status" hidden><span></span><button class="link undo" type="button">撤销替换</button><button class="link dismiss" type="button" aria-label="关闭提示">×</button></div>`;
   document.documentElement.append(host);
@@ -43,6 +44,7 @@
   let manualPosition = false, moving = null;
   let contextReadNumber = 0, contextItems = [], replacementTarget = null, contextScope = null, scopeEditor = null;
   const fileReplacements = new Map(), annotationSupplements = new Map();
+  let historyPending = null, historyData = null;
   const disposers = [];
   function on(node, name, callback, options) { node.addEventListener(name, callback, options); disposers.push(() => node.removeEventListener(name, callback, options)); }
   function route() { return location.pathname + location.search + location.hash; }
@@ -53,6 +55,8 @@
   }
   function conversationKey(el) {
     const parts = [];
+    const nativeId = getComposerThreadIdentity(el.closest(composerSelector));
+    if (nativeId) parts.push(`native-thread:${nativeId}`);
     for (let node = el, level = 0; node && level < 14; node = node.parentElement, level++) {
       for (const name of ['data-thread-id', 'data-conversation-id', 'data-above-composer-conversation-id', 'data-app-shell-active-page', 'data-request-input-activity-root']) {
         if (node.hasAttribute(name)) parts.push(`${name}:${node.getAttribute(name)}`);
@@ -130,10 +134,14 @@
     $('.copy').disabled = !ready || !!pending || !preview.value.trim();
     $('.regenerate').disabled = !!pending || writing;
     $('.cancel').hidden = !pending;
+    $('.history-read').disabled = !!historyPending || writing;
+    $('.include-history').disabled = !!historyPending || !historyData?.messages.length;
   }
-  function send(payload) { try { request(JSON.stringify(payload)); } catch { pending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
+  function send(payload) { try { request(JSON.stringify(payload)); } catch { pending = null; historyPending = null; ready = false; panel.setAttribute('aria-busy', 'false'); updateButtons(); showStatus('辅助程序连接已断开，请从 Prompt Spark 入口重新启动。', true); } }
   function cancel() {
     if (pending) send({ type: 'CANCEL', requestId: pending });
+    if (historyPending) send({ type: 'CANCEL', requestId: historyPending });
+    historyPending = null;
     pending = null; panel.setAttribute('aria-busy', 'false'); updateButtons();
   }
   function stale() { if (!panel.hidden && snapshot && !matches(snapshot) && !writing) { showStatus('草稿或当前聊天已变化。请重新增强，以免覆盖你的修改。', true); updateButtons(); } }
@@ -292,6 +300,8 @@
     }
     const scope = editor ? `${route()}|${conversationKey(editor)}` : null;
     if (scope !== contextScope || scopeEditor !== editor) {
+      if (historyPending) cancel();
+      historyData = null; $('.include-history').checked = false; $('.history-preview').value = ''; $('.history-preview').hidden = true; $('.history-status').textContent = '尚未读取当前聊天；切换聊天后不会沿用旧背景。';
       contextScope = scope; scopeEditor = editor; contextReadNumber++; contextItems = []; replacementTarget = null;
       fileReplacements.clear(); annotationSupplements.clear(); $('.attachment-files').value = ''; $('.attachment-replacement').value = ''; $('.context-list').replaceChildren(); $('.attachment-summary').textContent = '展开“查看附件正文与注释内容”并刷新，或点击星光读取当前内容。';
     }
@@ -335,7 +345,8 @@
       const attachments = $('.include-attachments').checked ? items.map(item => ({ name: item.originalName ? (item.originalName + '（已补充：' + item.name + '）').slice(0,200) : item.name, type: item.type, ...(item.type === 'text' ? { text: item.text } : item.type === 'image' ? { dataUrl: item.dataUrl } : { reason: item.reason }) })) : [];
       if (!matches(snapshot)) { cancel(); return showStatus('读取期间草稿或附件已变化，请重新增强。', true); }
       showStatus('正在调用你配置的模型…原始草稿会保留。');
-      send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, scene: $('.scene').value, strength: $('.strength').value });
+      if ($('.include-history').checked && !historyData?.messages.length) { cancel(); return showStatus('请先读取当前对话记录并检查内容。', true); }
+      send({ type: 'ENHANCE', requestId: id, text, mode: $('.mode').value, attachments, ...($('.include-history').checked ? { contextId: historyData.contextId } : {}), scene: $('.scene').value, strength: $('.strength').value });
     } catch (error) { if (pending === id) { cancel(); showStatus(error.message, true); } }
   }
   function syncMode() {
@@ -396,6 +407,13 @@
   on($('.attachment-replacement'), 'change', () => { const file = $('.attachment-replacement').files?.[0]; if (file && replacementTarget) { fileReplacements.set(replacementTarget, file); invalidateContext(); refreshContext(); } $('.attachment-replacement').value = ''; replacementTarget = null; });
   on($('.add-attachments'), 'click', () => $('.attachment-files').click());
   on($('.refresh-attachments'), 'click', () => refreshContext());
+  on($('.history-read'), 'click', event => {
+    if (!event.isTrusted) return;
+    discover(); cancel(); ready = false; historyData = null; $('.include-history').checked = false; $('.history-preview').value = ''; $('.history-preview').hidden = true;
+    historyPending = `${Date.now()}-${++requestNumber}`; $('.history-status').textContent = '正在读取当前聊天的已保存记录；不会创建侧聊天或调用模型。'; updateButtons();
+    send({ type: 'READ_CONTEXT', requestId: historyPending });
+  });
+  on($('.include-history'), 'change', () => { cancel(); ready = false; showStatus('上下文引用已更新，请重新增强。'); updateButtons(); });
   on(preview, 'input', updateButtons);
   on($('.apply'), 'click', async event => {
     if (!event.isTrusted || $('.apply').disabled) return;
@@ -429,6 +447,17 @@
   const interval = setInterval(discover, 1000);
   globalThis[KEY] = {
     version: VERSION,
+    contextIdentity() { return editor?.isConnected && eligible(editor) && composer?.isConnected && composer.closest('[data-app-shell-active-page="false"]') === null ? getComposerThreadIdentity(composer) : null; },
+    deliverContext(message) {
+      if (message?.requestId !== historyPending) return;
+      historyPending = null;
+      if (message.error) { historyData = null; $('.history-status').textContent = message.error; }
+      else if (message.result?.contextId && Array.isArray(message.result.messages)) {
+        historyData = message.result; $('.history-status').textContent = historyData.scope + (historyData.messages.length ? '请检查后勾选引用，再重新增强。' : '当前没有可用的已完成对话文字。');
+        $('.history-preview').value = historyData.messages.map(message => `${message.role === 'user' ? '用户' : '助手'}：${message.text}`).join('\n\n'); $('.history-preview').hidden = !historyData.messages.length;
+      }
+      updateButtons(); schedulePosition();
+    },
     deliver(message) {
       if (message?.requestId !== pending) return;
       pending = null; panel.setAttribute('aria-busy', 'false');
@@ -444,7 +473,7 @@
     failPending(error) { if (pending) this.deliver({ requestId: pending, error }); },
     status() { return { version: VERSION, editorFound: !!editor?.isConnected, buttonVisible: triggerHost.isConnected && !triggerHost.hidden && triggerHost.style.visibility !== 'hidden', panelOpen: !panel.hidden, pending: !!pending, replacementBlockReason: panel.hidden ? null : replacementReason() }; },
     destroy() {
-      destroyed = true; contextReadNumber++; contextItems = []; fileReplacements.clear(); annotationSupplements.clear(); cancel(); observer.disconnect(); panelResize.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
+      destroyed = true; historyData = null; contextReadNumber++; contextItems = []; fileReplacements.clear(); annotationSupplements.clear(); cancel(); observer.disconnect(); panelResize.disconnect(); clearInterval(interval); clearTimeout(discoveryTimer); cancelAnimationFrame(positionFrame);
       for (const dispose of disposers) dispose(); host.remove(); triggerHost.remove(); snapshot = previous = null; delete globalThis[KEY];
     }
   };

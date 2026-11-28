@@ -2,9 +2,9 @@
 
 在 Codex 聊天输入区加入星光按钮：**增强提示词 → 预览 → 替换草稿 → 撤销**。使用你自己的模型 API，不自动发送消息。
 
-v0.3.1 提供 **Codex 插件 + Windows 桌面辅助程序**：支持当前图片／文本附件、快速优化答复、可拖动缩放的预览窗口，以及持续可见的替换禁用原因。插件保留 `$enhance-prompt` 调用方式；桌面辅助程序通过本机 CDP 连接实现，不修改 Codex 安装包。
+v0.4.0 增加 **引用当前对话上下文**：用户主动读取当前输入框所属聊天在本机保存的最近最多 4 轮，预览后勾选用于提示词优化。保留附件／注释查看、快速答复、拖动缩放和草稿保护。使用自己的模型 API，不修改 Codex 安装包。
 
-增强面板可展开 **查看附件正文与注释内容**：阅读文本、查看图片、分别查看注释的选中文字与正文。原文件未提供时可按条目补充或更换；只有注释计数时可补充注释文字。不会将“1 条注释”误当成缺失原文件，也不会把没有填写注释说成读取失败。详见 [v0.3.1 检查记录](docs/v0.3.1-verification.md)。
+增强面板展开 **引用当前对话上下文 · 默认关闭** → **读取当前对话记录** → 检查实际内容与范围 → 勾选引用 → **重新增强**。只读取有界保存记录，不创建侧聊天，不声称获得完整历史。接口能力、原生侧聊天调用方式及限制见 [v0.4.0 检查记录](docs/v0.4.0-verification.md)。
 
 [English](README.en.md) · [下载](https://github.com/Yangls24/prompt-spark/releases/latest) · [隐私说明](PRIVACY.md) · [MIT License](LICENSE)
 
@@ -31,7 +31,7 @@ v0.3.1 提供 **Codex 插件 + Windows 桌面辅助程序**：支持当前图片
 
 关闭窗口若只将应用收进系统托盘，需要使用应用的“退出”，然后重新启动。后续使用星光功能时，从 **Prompt Spark - Codex** 入口打开即可。
 
-安装路径优先为 `E:\CodexTools\Apps\PromptSpark\desktop-0.3.1`；没有该工具目录时使用 `%LOCALAPPDATA%\PromptSpark\desktop-0.3.1`。可用 `-InstallRoot "D:\Tools\PromptSpark"` 指定其他路径。
+安装路径优先为 `E:\CodexTools\Apps\PromptSpark\desktop-0.4.0`；没有该工具目录时使用 `%LOCALAPPDATA%\PromptSpark\desktop-0.4.0`。可用 `-InstallRoot "D:\Tools\PromptSpark"` 指定其他路径。
 
 ### 使用与停止
 
@@ -98,11 +98,11 @@ npm run build
 
 运行时零第三方依赖。开发依赖中的 ProseMirror 用于验证真实受控编辑器，而不是随辅助程序注入页面。浏览器测试复用本机 Playwright；可通过 `PROMPT_SPARK_PLAYWRIGHT` 指定其 `index.mjs` 绝对路径，`PROMPT_SPARK_CHROMIUM` 指定 Chromium。Windows 默认复用 `E:\CodexTools` 中已注册的环境。
 
-测试覆盖 API/MCP/配置边界，以及真实 Chromium/CDP → 本机模拟 API → ProseMirror 预览、写回、撤销、并发输入、切换聊天／问题、取消、图片请求、附件缺口、快速答复、窗口拖动缩放和停止清理。真实 API 与原生客户端验收的范围见 [v0.3.1 检查记录](docs/v0.3.1-verification.md)。
+测试覆盖 API/MCP/配置边界，以及真实 Chromium/CDP → 本机模拟 API → ProseMirror 预览、写回、撤销、并发输入、切换聊天／问题、取消、图片请求、附件缺口、快速答复、窗口拖动缩放和停止清理。真实 API 与原生客户端验收的范围见 [v0.4.0 检查记录](docs/v0.4.0-verification.md)。
 
 **验证边界：自动化编辑器测试与真实 Codex 是分开的。** API 及浏览器流程检查的范围见版本记录。真实 Codex 已验证辅助程序挂接；未为测试改写用户当前草稿，未提供的原文件与注释不能被自动恢复。
 
-构建输出 `dist/prompt-spark-v0.3.1.zip`，包含插件、桌面辅助程序、安装脚本、源码和文档，不包含密钥、用户配置或 node_modules。
+构建输出 `dist/prompt-spark-v0.4.0.zip`，包含插件、桌面辅助程序、安装脚本、源码和文档，不包含密钥、用户配置或 node_modules。
 
 ```text
 .agents/plugins/marketplace.json   Codex 插件市场入口

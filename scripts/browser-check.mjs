@@ -11,6 +11,8 @@ const playwrightPath = process.env.PROMPT_SPARK_PLAYWRIGHT || 'E:/CodexTools/App
 const { chromium } = await import(pathToFileURL(playwrightPath).href);
 const scratch = await mkdtemp(path.join(tmpdir(), 'prompt-spark-desktop-'));
 const results = [], requests = [];
+const contextReads = [];
+let contextResponseMode = 'normal';
 let responseMode = 'normal';
 const original = '帮我写一份项目周报，说明进展、问题和下周计划。';
 const enhanced = '请基于我提供的项目信息撰写周报，包含本周进展、遇到的问题和下周计划。缺失的信息用明确占位符标注，不编造项目事实。';
@@ -50,7 +52,7 @@ try {
   context = await chromium.launchPersistentContext(profile, { executablePath: executable, headless: true, viewport: { width: 1180, height: 900 }, args: ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1'] });
   const debugPort = Number((await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
   const page = context.pages()[0]; page.setDefaultTimeout(10000); await page.goto(origin); await page.waitForFunction(() => !!window.pmView);
-  daemon = runCompanion({ port: debugPort, expectedPid: 1, binary: 'fixture-only', runtimeRoot: path.join(scratch, 'runtime'), fixtureOrigin: origin, verifyOwner: async () => {}, loadConfigImpl: async () => ({ apiKey: 'fake-test-key', baseUrl: `${origin}/v1`, model: 'simulated-model' }), signal: abort.signal });
+  daemon = runCompanion({ port: debugPort, expectedPid: 1, binary: 'fixture-only', runtimeRoot: path.join(scratch, 'runtime'), fixtureOrigin: origin, verifyOwner: async () => {}, readContextImpl: async ({threadId}) => { contextReads.push(threadId);if(contextResponseMode==='slow')await new Promise(resolve=>setTimeout(resolve,800));return {scope:'本机保存的最近 4 轮，存在更早未包含的记录；不代表完整历史。',messages:[{role:'user',text:'上下文测试：只优化措辞，旧的卸载请求已经撤销。'},{role:'assistant',text:'保留原意，不补充事实。'}]}; }, loadConfigImpl: async () => ({ apiKey: 'fake-test-key', baseUrl: `${origin}/v1`, model: 'simulated-model' }), signal: abort.signal });
   const button = page.locator('#prompt-spark-desktop-button').getByRole('button', { name: '增强提示词' });
   const panel = page.locator('#prompt-spark-desktop-panel');
   const editor = page.locator('.ProseMirror');
@@ -255,6 +257,17 @@ try {
     await editor.evaluate(el => { window.pmView.destroy(); const area = document.createElement('textarea'); area.className = 'ProseMirror'; area.value = '第一行\n第二行'; el.replaceWith(area); });
     await page.waitForTimeout(300); await open(); await apply.click(); await page.waitForTimeout(160);
     assert.equal(await editor.inputValue(), enhanced); await panel.locator('.undo').click(); await page.waitForTimeout(160); assert.equal(await editor.inputValue(), '第一行\n第二行');
+  });
+  await check('history is opt-in, local read is previewed, and only checked background reaches the API', async () => {
+    assert.equal(contextReads.length,0);await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','11111111-2222-7333-8444-555555555555'));await page.waitForTimeout(250);await open();
+    await panel.locator('.history-view > summary').click();const before=requests.length;await panel.locator('.history-read').click();await page.waitForFunction(()=>!document.querySelector('#prompt-spark-desktop-panel').shadowRoot.querySelector('.history-preview').hidden);
+    assert.equal(requests.length,before);assert.equal(await panel.locator('.include-history').isChecked(),false);assert.match(await panel.locator('.history-preview').inputValue(),/卸载请求已经撤销/);assert.match(await panel.locator('.history-status').innerText(),/不代表完整历史/);
+    await panel.locator('.include-history').check();await panel.locator('.regenerate').click();await waitReady();assert.match(JSON.stringify(requests.at(-1).messages[1]),/上下文测试/);
+    await panel.locator('.include-history').uncheck();await panel.locator('.regenerate').click();await waitReady();assert.ok(!JSON.stringify(requests.at(-1).messages[1]).includes('上下文测试'));await panel.locator('.close').click();
+  });
+  await check('chat changes during context read discard the result and never read a guessed ID', async () => {
+    await open();contextResponseMode='slow';await panel.locator('.history-read').click();await page.waitForTimeout(100);await page.locator('[data-testid=composer]').evaluate(el=>el.setAttribute('data-thread-id','aaaaaaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));await page.waitForTimeout(950);assert.equal(await panel.locator('.include-history').isDisabled(),true);assert.equal(await panel.locator('.history-preview').isVisible(),false);
+    contextResponseMode='normal';await page.locator('[data-testid=composer]').evaluate(el=>el.removeAttribute('data-thread-id'));await page.waitForTimeout(250);const before=contextReads.length;await panel.locator('.history-read').click();await page.waitForTimeout(250);assert.equal(contextReads.length,before);assert.match(await panel.locator('.history-status').innerText(),/可靠的聊天 ID/);await panel.locator('.close').click();
   });
   await check('companion stop removes injected controls without touching the input', async () => {
     const state = JSON.parse(await readFile(path.join(scratch, 'runtime/state.json'), 'utf8'));

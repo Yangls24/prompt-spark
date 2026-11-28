@@ -1,4 +1,18 @@
 /** Read only attachment components inside the active composer; never render/call React props. */
+export function getComposerThreadIdentity(composer) {
+  if (!composer) return null;
+  const uuid = /^[0-9a-f-]{36}$/i, ids = new Set();
+  const direct = composer.getAttribute('data-thread-id') || composer.getAttribute('data-conversation-id');
+  if (uuid.test(direct || '')) ids.add(direct);
+  const active = composer.closest('[data-app-shell-active-page="true"]') || composer;
+  const key = Object.keys(composer).find(name => name.startsWith('__reactFiber$'));
+  for (let fiber = key ? composer[key] : null, count = 0; fiber && count < 60; fiber = fiber.return, count++) {
+    if (fiber.stateNode instanceof Element && !active.contains(fiber.stateNode)) break;
+    for (const name of ['threadId','conversationId']) { const id = fiber.memoizedProps?.[name]; if (typeof id === 'string' && uuid.test(id)) ids.add(id); }
+    if (fiber.stateNode === active) break;
+  }
+  return ids.size === 1 ? [...ids][0] : null;
+}
 export function readComposerContext(composer) {
   if (!composer) return [];
   const selector = '[data-attachment],.composer-attachment-surface,[data-testid*="attachment"],[data-response-annotation]';

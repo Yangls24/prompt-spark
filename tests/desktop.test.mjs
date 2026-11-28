@@ -83,3 +83,13 @@ test('CDP connection teardown rejects in-flight commands without leaking rendere
   await new Promise(resolve => setImmediate(resolve)); client.close();
   await assert.rejects(pending, /closed/); assert.equal(client.pending.size, 0);
 });
+
+test('context is read for renderer-attested chat only; forged snapshots never reach config or API', async () => {
+  const client=new FakeClient(), current='11111111-2222-7333-8444-555555555555';let reads=0,configs=0,apiCalls=0;
+  client.evaluate=async expression=>{client.evaluations.push(expression);return expression.includes('.contextIdentity()')?current:true;};
+  const session=await attachTarget(target,{clientFactory:()=>client,readContextImpl:async({threadId})=>{reads++;assert.equal(threadId,current);return {scope:'选定聊天已保存片段',messages:[{role:'user',text:'保留原意'}]};},loadConfigImpl:async()=>{configs++;return {};},enhanceImpl:async args=>{apiCalls++;assert.equal(args.referenceContext.messages[0].text,'保留原意');return {text:'优化稿'};}});
+  await client.binding({...payload,contextId:'forged'});assert.equal(configs,0);
+  await client.binding({type:'READ_CONTEXT',requestId:'context-1',threadId:'another-chat'});assert.equal(reads,1);assert.equal(configs,0);
+  const output=client.evaluations.find(value=>value.includes('.deliverContext('));const delivered=JSON.parse(output.slice(output.indexOf('.deliverContext(')+16,-1));
+  await client.binding({...payload,contextId:delivered.result.contextId});assert.equal(apiCalls,1);await session.remove();
+});
